@@ -19,6 +19,9 @@ const API = {
     // 杏吧资源配置
     xingbaSiteUrl: 'https://sex8zy1.com',
     xingbaImgDomain: 'https://picc.sex8sex855.com',
+    // 豪华资源配置
+    haohuaSiteUrl: 'https://haohuazy.com',
+    haohuaImgDomain: 'https://hhmage.com',
     // CORS代理 - 解决跨域（用户自建）
     corsProxy: 'https://kuayu.soliar.top/api/proxy?url=',
     useProxy: true,
@@ -58,7 +61,7 @@ const API = {
      * ========== 搜索视频 ==========
      * @param {string} keyword - 搜索关键词
      * @param {number} page - 页码
-     * @param {string} source - 数据源: 'aosikazy' | 'hongniu' | 'baofeng' | 'xingba'
+     * @param {string} source - 数据源: 'aosikazy' | 'hongniu' | 'baofeng' | 'xingba' | 'haohua'
      */
     async searchVod(keyword, page = 1, source = 'aosikazy') {
         if (source === 'hongniu') {
@@ -71,6 +74,10 @@ const API = {
         
         if (source === 'xingba') {
             return this._searchXingba(keyword, page);
+        }
+        
+        if (source === 'haohua') {
+            return this._searchHaohua(keyword, page);
         }
         
         // 奥斯卡资源搜索
@@ -133,6 +140,21 @@ const API = {
             return this._parseXingbaSearchPage(html, keyword);
         } catch (error) {
             console.error('杏吧资源搜索失败:', error);
+            throw error;
+        }
+    },
+    
+    /**
+     * 豪华资源搜索
+     */
+    async _searchHaohua(keyword, page = 1) {
+        try {
+            let url = `${this.haohuaSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html?ac=detail`;
+            const response = await fetch(this.getProxyUrl(url));
+            const html = await response.text();
+            return this._parseHaohuaSearchPage(html, keyword);
+        } catch (error) {
+            console.error('豪华资源搜索失败:', error);
             throw error;
         }
     },
@@ -288,7 +310,7 @@ const API = {
     /**
      * ========== 获取视频详情 ==========
      * @param {string} id - 视频ID
-     * @param {string} source - 数据源: 'aosikazy' | 'hongniu' | 'baofeng' | 'xingba'
+     * @param {string} source - 数据源: 'aosikazy' | 'hongniu' | 'baofeng' | 'xingba' | 'haohua'
      */
     async getVodDetail(id, source = 'aosikazy') {
         if (source === 'hongniu') {
@@ -301,6 +323,10 @@ const API = {
         
         if (source === 'xingba') {
             return this._getXingbaDetail(id);
+        }
+        
+        if (source === 'haohua') {
+            return this._getHaohuaDetail(id);
         }
         
         // 奥斯卡资源详情
@@ -387,6 +413,21 @@ const API = {
             return this._parseXingbaDetailPage(html, id);
         } catch (error) {
             console.error('获取杏吧资源详情失败:', error);
+            throw error;
+        }
+    },
+    
+    /**
+     * 获取豪华资源详情
+     */
+    async _getHaohuaDetail(id) {
+        try {
+            let url = `${this.haohuaSiteUrl}/index.php/vod/detail/id/${id}.html?ac=detail`;
+            const response = await fetch(this.getProxyUrl(url));
+            const html = await response.text();
+            return this._parseHaohuaDetailPage(html, id);
+        } catch (error) {
+            console.error('获取豪华资源详情失败:', error);
             throw error;
         }
     },
@@ -507,6 +548,130 @@ const API = {
                 vod_content: desc,
                 vod_play_url: vodPlayUrl,
                 vod_play_from: '杏吧资源',
+                vod_score: '',
+                vod_remarks: type,
+                vod_area: '',
+                vod_lang: ''
+            }]
+        };
+    },
+    
+    /**
+     * 解析豪华资源搜索页面
+     */
+    _parseHaohuaSearchPage(html, keyword) {
+        const list = [];
+        
+        // 豪华资源搜索结果格式: <div class="list-item"><span class="list-title"><a href="/index.php/vod/detail/id/56295.html?ac=detail">标题</a></span><span class="list-type">类型</span><span class="list-time">时间</span></div>
+        const rowRegex = /<div[^>]*class="list-item"[^>]*>[\s\S]*?<span[^>]*class="list-title"[^>]*>[\s\S]*?<a[^>]*href="([^"]*\/detail\/id\/([^"]+)\.html[^"]*)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/span>[\s\S]*?<span[^>]*class="list-type"[^>]*>([\s\S]*?)<\/span>[\s\S]*?<span[^>]*class="list-time"[^>]*>([\s\S]*?)<\/span>[\s\S]*?<\/div>/g;
+        let match;
+        
+        while ((match = rowRegex.exec(html)) !== null) {
+            const id = match[2];
+            const title = this._stripHtml(match[3]);
+            const type = this._stripHtml(match[4]);
+            const date = this._stripHtml(match[5]);
+            
+            if (id && title) {
+                list.push({
+                    vod_id: id,
+                    vod_name: title,
+                    type_name: type,
+                    vod_year: date ? date.substring(0, 4) : '',
+                    vod_time: date,
+                    vod_pic: '',
+                    vod_score: '',
+                    vod_remarks: type
+                });
+            }
+        }
+        
+        // 提取分页信息
+        let pagecount = 1;
+        const pageRegex = /<a[^>]*class="page_link"[^>]*href="[^"]*\/search\/page\/(\d+)\/[^"]*"[^>]*>(\d+)<\/a>/g;
+        let pageMatch;
+        while ((pageMatch = pageRegex.exec(html)) !== null) {
+            const num = parseInt(pageMatch[2]);
+            if (num > pagecount) pagecount = num;
+        }
+        
+        // 检查当前页
+        const currentPageMatch = html.match(/<a[^>]*class="page_link page_current"[^>]*>(\d+)<\/a>/);
+        if (currentPageMatch) {
+            const num = parseInt(currentPageMatch[1]);
+            if (num > pagecount) pagecount = num;
+        }
+
+        return {
+            list: list,
+            total: list.length,
+            pagecount: Math.max(pagecount, 1)
+        };
+    },
+    
+    /**
+     * 解析豪华资源详情页面
+     */
+    _parseHaohuaDetailPage(html, id) {
+        // 提取标题: <h2>标题</h2>
+        const titleMatch = html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/);
+        const title = titleMatch ? this._stripHtml(titleMatch[1]) : '未知';
+        
+        // 提取图片: <img class="lazy" src="xxx" alt="标题" />
+        let pic = '';
+        const imgMatch = html.match(/<img[^>]*class="lazy"[^>]*src="([^"]+)"/);
+        if (imgMatch) pic = imgMatch[1];
+        
+        // 提取类型、年份、主演: 从.vodinfobox li中
+        let type = '', year = '', actor = '';
+        const liRegex = /<li[^>]*>([\s\S]*?)<\/li>/g;
+        let liMatch;
+        while ((liMatch = liRegex.exec(html)) !== null) {
+            const content = this._stripHtml(liMatch[1]);
+            if (content.includes('类型：')) {
+                const spanMatch = liMatch[1].match(/<span[^>]*>([\s\S]*?)<\/span>/);
+                if (spanMatch) type = this._stripHtml(spanMatch[1]);
+            } else if (content.includes('上映：')) {
+                const spanMatch = liMatch[1].match(/<span[^>]*>([\s\S]*?)<\/span>/);
+                if (spanMatch) year = this._stripHtml(spanMatch[1]).substring(0, 4);
+            } else if (content.includes('主演：')) {
+                const spanMatch = liMatch[1].match(/<span[^>]*>([\s\S]*?)<\/span>/);
+                if (spanMatch) actor = this._stripHtml(spanMatch[1]);
+            }
+        }
+        
+        // 提取简介: .vodplayinfo
+        let desc = '';
+        const introMatch = html.match(/<div[^>]*class="vodplayinfo"[^>]*>([\s\S]*?)<\/div>/);
+        if (introMatch) {
+            desc = this._stripHtml(introMatch[1]).trim();
+        }
+        
+        // 提取播放地址: <a title='第1集' href='https://...'>第1集$https://...</a>
+        const playLinks = [];
+        const playLinkRegex = /<a[^>]*title='([^']*集[^']*)'[^>]*href='([^']+)'[^>]*>([\s\S]*?)<\/a>/g;
+        let playMatch;
+        while ((playMatch = playLinkRegex.exec(html)) !== null) {
+            const episodeName = playMatch[1];
+            const url = playMatch[2];
+            if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+                playLinks.push(`${episodeName}$${url}`);
+            }
+        }
+        
+        const vodPlayUrl = playLinks.length > 0 ? playLinks.join('#') : '';
+
+        return {
+            list: [{
+                vod_id: id,
+                vod_name: title,
+                vod_pic: pic,
+                type_name: type,
+                vod_year: year,
+                vod_actor: actor,
+                vod_content: desc,
+                vod_play_url: vodPlayUrl,
+                vod_play_from: '豪华资源',
                 vod_score: '',
                 vod_remarks: type,
                 vod_area: '',
@@ -800,6 +965,7 @@ const API = {
         if (source === 'hongniu') domain = this.hongniuImgDomain;
         if (source === 'baofeng') domain = this.baofengImgDomain;
         if (source === 'xingba') domain = this.xingbaImgDomain;
+        if (source === 'haohua') domain = this.haohuaImgDomain;
         return `${domain}/${path}`;
     },
 

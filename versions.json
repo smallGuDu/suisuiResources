@@ -1,6 +1,28 @@
 {
-  "currentVersion": "1.0.0",
+  "currentVersion": "1.1.0",
   "versions": [
+    {
+      "version": "1.1.0",
+      "releaseDate": "2026-07-25",
+      "downloadUrl": "https://github.com/smallGuDu/suisuiResources/archive/refs/tags/v1.1.0.zip",
+      "updateNotes": [
+        "🎉 新增豪华资源数据源",
+        "✨ 支持 haohuazy.com 视频搜索",
+        "🔧 优化搜索和详情解析功能",
+        "📝 更新版本管理功能"
+      ],
+      "features": [
+        "豪华资源数据源支持",
+        "改进的HTML解析器",
+        "更好的错误处理",
+        "版本跳过功能"
+      ],
+      "bugFixes": [
+        "修复部分搜索结果解析问题",
+        "优化图片URL获取逻辑"
+      ],
+      "isRequired": false
+    },
     {
       "version": "1.0.0",
       "releaseDate": "2026-07-25",

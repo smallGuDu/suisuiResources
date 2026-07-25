@@ -45,6 +45,8 @@ function updateActiveSourceLabel() {
             label.textContent = '[暴风影视]';
         } else if (dataSource === 'xingba') {
             label.textContent = '[杏吧资源]';
+        } else if (dataSource === 'haohua') {
+            label.textContent = '[豪华资源]';
         }
     }
 }
