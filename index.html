@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穗穗资源网 - 全网视频资源搜索</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>�</text></svg>">
+</head>
+<body>
+    <!-- 顶部设置栏 -->
+    <div class="settings-bar" id="settingsBar">
+        <div class="container">
+            <div class="settings-row">
+                <div class="settings-left">
+                    <h5 class="site-name">🌾 穗穗资源网</h5>
+                </div>
+                <div class="settings-right">
+                    <button class="setting-btn" onclick="toggleSettings()">⚙️ 设置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div class="settings-panel" id="settingsPanel" style="display:none;">
+        <div class="container">
+            <!-- 密码解锁 -->
+            <div class="setting-group">
+                <h3>🔐 高级内容解锁</h3>
+                <div class="unlock-section">
+                    <input type="password" id="unlockPassword" placeholder="请输入访问密码..." class="unlock-input">
+                    <button class="unlock-btn" onclick="unlockContent()">解锁</button>
+                </div>
+                <p class="unlock-hint" id="unlockStatus">🔒 红牛资源已锁定</p>
+            </div>
+
+            <!-- 源站选择 -->
+            <div class="" id="sourceSettingsGroup">
+                <h3>📡 数据源选择</h3>
+                <div class="source-options">
+                    <!-- 综合资源 - 始终显示 -->
+                    <label class="source-option" id="baofengOption">
+                        <input type="radio" name="dataSource" value="baofeng" checked onchange="changeDataSource('baofeng')">
+                        <h5>🎬 暴风影视（综合）</h5>
+                    </label>
+                    <label class="source-option" id="hongniuOption">
+                        <input type="radio" name="dataSource" value="hongniu" onchange="changeDataSource('hongniu')">
+                        <h5>🎬 红牛资源（综合）</h5>
+                    </label>
+                    
+                    <!-- 成人资源 - 需要密码解锁 -->
+                    <label class="source-option" id="xingbaOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="xingba" onchange="changeDataSource('xingba')">
+                        <h5>🔞 杏吧资源（成人）</h5>
+                    </label>
+                    <label class="source-option" id="aosikazyOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="aosikazy" onchange="changeDataSource('aosikazy')">
+                        <h5>🔞 奥斯卡资源（成人）</h5>
+                    </label>
+                </div>
+            </div>
+            <div class="setting-actions">
+                <button class="setting-save-btn" onclick="saveSettings()">💾 保存设置</button>
+                <button class="setting-close-btn" onclick="toggleSettings()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公告栏 -->
+    <div class="announcement-bar" id="announcementBar">
+        <div class="container">
+            <div class="announcement-content">
+                <p class="announcement-item">本软件所有内容均来自于网络，并且不归本人管辖，视频中出现的所有广告与我无关，请直接忽视。</p>
+                <p class="announcement-item">🔞 成人内容提示：本软件包含成人内容，请年满18岁用户谨慎使用。</p>
+                <p class="announcement-item">软件版本v0.1，更新会在群里通知</p>
+                <p class="announcement-item">本站不会使用您的原始ip向各大网站发出请求，保护您的隐私安全。</p>
+            </div>
+            <button class="announcement-close" onclick="closeAnnouncement()">✕</button>
+        </div>
+    </div>
+
+    <!-- 搜索区域 -->
+    <section class="search-section">
+        <div class="container">
+            <div class="search-box">
+                <h2>搜索你想看的视频</h2>
+                <div class="search-form">
+                    <input type="text" id="searchInput" placeholder="请输入关键词搜索..." autocomplete="off">
+                    <button id="searchBtn" onclick="searchVideos()">🔍 搜索</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+        <div class="container">
+            <!-- 当前数据源 -->
+            <div class="active-tags-bar" id="activeTagsBar">
+                <h5 class="active-tags-label">当前数据源：</h5>
+                <h5 class="active-tags-mode" id="activeSourceLabel">[暴风影视]</h5>
+            </div>
+
+            <!-- 视频列表 -->
+            <div class="video-grid" id="videoGrid">
+                <div class="loading">请输入关键词搜索</div>
+            </div>
+
+            <!-- 分页 -->
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </main>
+
+    <!-- 底部 -->
+    <footer class="footer">
+        <div class="container">
+            <p>本站所有资源均来自网络，仅供学习交流使用，请勿用于商业用途。</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

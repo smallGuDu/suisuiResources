@@ -1,0 +1,262 @@
+/**
+ * 穗穗资源网 - 主页面逻辑
+ */
+
+let currentPage = 1;
+let totalPages = 1;
+let currentKeyword = '';
+let dataSource = 'baofeng'; // 数据源: aosikazy/hongniu/baofeng/xingba（默认暴风影视）
+let isSearching = false;    // 是否正在搜索
+const displayMode = 'text'; // 固定为文字模式
+let isUnlocked = false;     // 是否已解锁高级内容
+const UNLOCK_PASSWORD = '123456'; // 访问密码（可修改）
+
+// ========== 初始化 ==========
+document.addEventListener('DOMContentLoaded', function() {
+    loadSettings();
+    checkUnlockStatus();
+    updateActiveSourceLabel();
+    
+    document.getElementById('searchInput').addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') searchVideos();
+    });
+});
+
+// ========== 设置面板 ==========
+function toggleSettings() {
+    const panel = document.getElementById('settingsPanel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function changeDataSource(source) {
+    dataSource = source;
+    updateActiveSourceLabel();
+}
+
+function updateActiveSourceLabel() {
+    const label = document.getElementById('activeSourceLabel');
+    if (label) {
+        if (dataSource === 'aosikazy') {
+            label.textContent = '[奥斯卡资源]';
+        } else if (dataSource === 'hongniu') {
+            label.textContent = '[红牛资源]';
+        } else if (dataSource === 'baofeng') {
+            label.textContent = '[暴风影视]';
+        } else if (dataSource === 'xingba') {
+            label.textContent = '[杏吧资源]';
+        }
+    }
+}
+
+function changeDisplayMode(mode) {
+    // 已废弃，保持文字模式
+}
+
+function saveSettings() {
+    localStorage.setItem('sszy_dataSource', dataSource);
+    toggleSettings();
+    updateActiveSourceLabel();
+    if (isSearching) {
+        searchVideos();
+    }
+}
+
+function loadSettings() {
+    try {
+        const source = localStorage.getItem('sszy_dataSource');
+        if (source) {
+            dataSource = source;
+            document.querySelectorAll('input[name="dataSource"]').forEach(r => {
+                r.checked = r.value === source;
+            });
+        }
+    } catch(e) {}
+    
+    // 如果没有保存的设置，默认选中暴风影视（综合资源）
+    if (!localStorage.getItem('sszy_dataSource')) {
+        dataSource = 'baofeng';
+        document.querySelectorAll('input[name="dataSource"]').forEach(r => {
+            r.checked = r.value === 'baofeng';
+        });
+    }
+}
+
+function checkUnlockStatus() {
+    const unlocked = localStorage.getItem('sszy_unlocked');
+    if (unlocked === 'true') {
+        isUnlocked = true;
+        updateUnlockUI(true);
+    } else {
+        isUnlocked = false;
+        updateUnlockUI(false);
+    }
+}
+
+function unlockContent() {
+    const password = document.getElementById('unlockPassword').value;
+    if (password === UNLOCK_PASSWORD) {
+        isUnlocked = true;
+        localStorage.setItem('sszy_unlocked', 'true');
+        updateUnlockUI(true);
+        alert('解锁成功！');
+    } else {
+        alert('密码错误，请重试');
+        document.getElementById('unlockPassword').value = '';
+    }
+}
+
+function updateUnlockUI(unlocked) {
+    const sourceGroup = document.getElementById('sourceSettingsGroup');
+    const aosikazyOption = document.getElementById('aosikazyOption');
+    const xingbaOption = document.getElementById('xingbaOption');
+    const status = document.getElementById('unlockStatus');
+    
+    if (unlocked) {
+        sourceGroup.classList.remove('locked');
+        // 显示所有成人资源选项
+        if (aosikazyOption) {
+            aosikazyOption.style.display = 'block';
+        }
+        if (xingbaOption) {
+            xingbaOption.style.display = 'block';
+        }
+        status.textContent = '✅ 已解锁：成人资源可用';
+        status.classList.add('unlocked');
+    } else {
+        sourceGroup.classList.add('locked');
+        // 隐藏成人资源选项（奥斯卡和杏吧）
+        if (aosikazyOption) {
+            aosikazyOption.style.display = 'none';
+        }
+        if (xingbaOption) {
+            xingbaOption.style.display = 'none';
+        }
+        status.textContent = '🔒 隐藏资源不可用';
+        status.classList.remove('unlocked');
+        // 强制切换到综合资源（暴风影视）
+        dataSource = 'baofeng';
+        document.querySelectorAll('input[name="dataSource"]').forEach(r => {
+            r.checked = r.value === 'baofeng';
+        });
+    }
+}
+
+function closeAnnouncement() {
+    document.getElementById('announcementBar').style.display = 'none';
+}
+
+// ========== 搜索 ==========
+async function searchVideos() {
+    const keyword = document.getElementById('searchInput').value.trim();
+    if (!keyword) {
+        document.getElementById('videoGrid').innerHTML = '<div class="loading">请输入关键词搜索</div>';
+        document.getElementById('pagination').innerHTML = '';
+        isSearching = false;
+        return;
+    }
+    
+    currentKeyword = keyword;
+    currentPage = 1;
+    isSearching = true;
+    
+    const grid = document.getElementById('videoGrid');
+    grid.innerHTML = '<div class="loading">正在搜索...</div>';
+    
+    try {
+        const data = await API.searchVod(keyword, currentPage, dataSource);
+        renderResults(data);
+    } catch (error) {
+        grid.innerHTML = '<div class="error-msg"><span class="error-icon">😵</span>搜索失败，请稍后重试</div>';
+        console.error('搜索失败:', error);
+    }
+}
+
+// ========== 渲染结果 ==========
+function renderResults(data, keyword) {
+    const grid = document.getElementById('videoGrid');
+    const pagination = document.getElementById('pagination');
+    
+    if (!data || !data.list || data.list.length === 0) {
+        grid.innerHTML = '<div class="empty-msg"><span class="empty-icon">📭</span>暂无数据</div>';
+        pagination.innerHTML = '';
+        return;
+    }
+    
+    let list = data.list;
+    totalPages = data.pagecount || Math.ceil(data.total / 24) || 1;
+    
+    if (list.length === 0) {
+        grid.innerHTML = '<div class="empty-msg"><span class="empty-icon">🔍</span>当前筛选中未找到匹配结果</div>';
+        pagination.innerHTML = '';
+        return;
+    }
+    
+    let html = '';
+    list.forEach(item => {
+        const title = item.vod_name || item.name || '未知';
+        const id = item.vod_id || item.id || '';
+        const type = item.type_name || item.type || '';
+        const year = item.vod_year || item.year || '';
+        const date = item.vod_time || '';
+        
+        // 仅文字模式
+        html += `<div class="text-row" onclick="goToPlayer('${id}')">
+            <span class="text-title">${title}</span>
+            <span class="text-type">${type}</span>
+            <span class="text-date">${date || year || ''}</span>
+        </div>`;
+    });
+    
+    grid.innerHTML = html;
+    renderPagination(pagination, currentPage, totalPages);
+}
+
+// ========== 分页 ==========
+function renderPagination(container, current, total) {
+    if (total <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '';
+    html += `<button class="page-btn" onclick="changePage(${current - 1})" ${current <= 1 ? 'disabled' : ''}>上一页</button>`;
+    
+    let start = Math.max(1, current - 2);
+    let end = Math.min(total, current + 2);
+    
+    if (start > 1) {
+        html += `<button class="page-btn" onclick="changePage(1)">1</button>`;
+        if (start > 2) html += `<span class="page-btn" style="border:none;cursor:default;">...</span>`;
+    }
+    for (let i = start; i <= end; i++) {
+        html += `<button class="page-btn ${i === current ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+    }
+    if (end < total) {
+        if (end < total - 1) html += `<span class="page-btn" style="border:none;cursor:default;">...</span>`;
+        html += `<button class="page-btn" onclick="changePage(${total})">${total}</button>`;
+    }
+    
+    html += `<button class="page-btn" onclick="changePage(${current + 1})" ${current >= total ? 'disabled' : ''}>下一页</button>`;
+    container.innerHTML = html;
+}
+
+async function changePage(page) {
+    currentPage = page;
+    const grid = document.getElementById('videoGrid');
+    grid.innerHTML = '<div class="loading">正在加载...</div>';
+    
+    try {
+        const data = await API.searchVod(currentKeyword, page, dataSource);
+        renderResults(data);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (error) {
+        grid.innerHTML = '<div class="error-msg"><span class="error-icon">😵</span>加载失败</div>';
+        console.error('切换页面失败:', error);
+    }
+}
+
+function goToPlayer(id) {
+    if (id) {
+        window.location.href = `pages/player.html?id=${id}&source=${dataSource}`;
+    }
+}
