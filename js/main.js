@@ -155,6 +155,12 @@ async function checkVersionUpdate() {
         const versionData = await response.json();
         const currentVersion = versionData.currentVersion;
         const localVersion = localStorage.getItem('sszy_version');
+        const skippedVersions = JSON.parse(localStorage.getItem('sszy_skipped_versions') || '[]');
+        
+        // 检查是否跳过了当前版本
+        if (skippedVersions.includes(currentVersion)) {
+            return; // 用户选择了跳过此版本
+        }
         
         // 如果本地没有版本记录，或者版本不同，显示更新提示
         if (!localVersion || localVersion !== currentVersion) {
@@ -200,12 +206,14 @@ function showVersionModal(versionInfo) {
     // 显示弹窗
     modal.style.display = 'flex';
     
-    // 如果是强制更新，禁用关闭按钮
+    // 如果是强制更新，隐藏关闭和跳过按钮
     if (versionInfo.isRequired) {
         const closeBtn = modal.querySelector('.version-modal-close');
         const laterBtn = modal.querySelector('.version-btn-secondary');
+        const skipBtn = modal.querySelector('.version-btn-skip');
         if (closeBtn) closeBtn.style.display = 'none';
         if (laterBtn) laterBtn.style.display = 'none';
+        if (skipBtn) skipBtn.style.display = 'none';
     }
 }
 
@@ -214,6 +222,25 @@ function closeVersionModal() {
     if (modal) {
         modal.style.display = 'none';
     }
+}
+
+function skipVersion() {
+    const versionNumber = document.getElementById('versionNumber').textContent.replace('v', '');
+    
+    // 获取已跳过的版本列表
+    let skippedVersions = JSON.parse(localStorage.getItem('sszy_skipped_versions') || '[]');
+    
+    // 添加当前版本到跳过列表
+    if (!skippedVersions.includes(versionNumber)) {
+        skippedVersions.push(versionNumber);
+        localStorage.setItem('sszy_skipped_versions', JSON.stringify(skippedVersions));
+    }
+    
+    // 关闭弹窗
+    closeVersionModal();
+    
+    // 可选：显示提示
+    console.log(`已跳过版本 v${versionNumber}`);
 }
 
 function downloadUpdate() {
