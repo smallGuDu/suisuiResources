@@ -80,6 +80,38 @@
         </div>
     </div>
 
+    <!-- 版本更新提示弹窗 -->
+    <div class="version-modal" id="versionModal" style="display:none;">
+        <div class="version-modal-content">
+            <div class="version-modal-header">
+                <h2>🎉 发现新版本！</h2>
+                <button class="version-modal-close" onclick="closeVersionModal()">✕</button>
+            </div>
+            <div class="version-modal-body">
+                <div class="version-info">
+                    <h3 id="versionNumber">v1.0.0</h3>
+                    <p class="version-date" id="versionDate">发布日期：2026-07-25</p>
+                </div>
+                <div class="version-section">
+                    <h4>📋 更新内容</h4>
+                    <ul id="updateNotes"></ul>
+                </div>
+                <div class="version-section">
+                    <h4>✨ 新功能</h4>
+                    <ul id="newFeatures"></ul>
+                </div>
+                <div class="version-section">
+                    <h4>🐛 问题修复</h4>
+                    <ul id="bugFixes"></ul>
+                </div>
+            </div>
+            <div class="version-modal-footer">
+                <button class="version-btn-primary" onclick="downloadUpdate()">📥 下载更新</button>
+                <button class="version-btn-secondary" onclick="closeVersionModal()">稍后提醒</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 搜索区域 -->
     <section class="search-section">
         <div class="container">

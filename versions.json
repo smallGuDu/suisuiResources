@@ -1,0 +1,26 @@
+{
+  "currentVersion": "1.0.0",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "releaseDate": "2026-07-25",
+      "downloadUrl": "https://github.com/smallGuDu/suisuiResources/archive/refs/tags/v1.0.0.zip",
+      "updateNotes": [
+        "🎉 项目首次发布",
+        "✨ 实现基础影视搜索功能",
+        "🎨 添加响应式UI设计",
+        "🔧 支持多平台视频播放"
+      ],
+      "features": [
+        "影视搜索功能",
+        "视频播放器",
+        "响应式界面设计",
+        "多平台支持"
+      ],
+      "bugFixes": [
+        "初始版本，无已知问题"
+      ],
+      "isRequired": true
+    }
+  ]
+}

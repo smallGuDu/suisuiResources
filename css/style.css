@@ -642,3 +642,215 @@ a:hover { color: #81d4fa; }
     .video-card .card-info { padding: 6px; }
     .video-card .card-title { font-size: 12px; }
 }
+
+/* ========== 版本更新弹窗 ========== */
+.version-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(5px);
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.version-modal-content {
+    background: linear-gradient(135deg, #1a1a3a, #0d0d2b);
+    border: 1px solid rgba(79, 195, 247, 0.3);
+    border-radius: 16px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(79, 195, 247, 0.3);
+    animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.version-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(79, 195, 247, 0.15);
+    background: linear-gradient(135deg, rgba(79, 195, 247, 0.1), rgba(41, 182, 246, 0.05));
+}
+
+.version-modal-header h2 {
+    font-size: 22px;
+    color: #fff;
+    margin: 0;
+}
+
+.version-modal-close {
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+}
+
+.version-modal-close:hover {
+    background: rgba(255, 107, 0, 0.3);
+    transform: rotate(90deg);
+}
+
+.version-modal-body {
+    padding: 24px;
+}
+
+.version-info {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(79, 195, 247, 0.15);
+}
+
+.version-info h3 {
+    font-size: 28px;
+    color: #4fc3f7;
+    margin: 0 0 8px 0;
+    background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.version-date {
+    font-size: 13px;
+    color: #888;
+    margin: 0;
+}
+
+.version-section {
+    margin-bottom: 20px;
+}
+
+.version-section h4 {
+    font-size: 16px;
+    color: #fff;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.version-section ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.version-section li {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid #4fc3f7;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.version-section li:last-child {
+    margin-bottom: 0;
+}
+
+.version-modal-footer {
+    display: flex;
+    gap: 12px;
+    padding: 20px 24px;
+    border-top: 1px solid rgba(79, 195, 247, 0.15);
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.version-btn-primary {
+    flex: 1;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.version-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(79, 195, 247, 0.4);
+}
+
+.version-btn-secondary {
+    flex: 1;
+    padding: 12px 24px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    background: transparent;
+    color: #888;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.version-btn-secondary:hover {
+    border-color: #4fc3f7;
+    color: #4fc3f7;
+    background: rgba(79, 195, 247, 0.1);
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .version-modal-content {
+        width: 95%;
+        max-height: 90vh;
+    }
+    
+    .version-modal-header {
+        padding: 16px 20px;
+    }
+    
+    .version-modal-header h2 {
+        font-size: 18px;
+    }
+    
+    .version-modal-body {
+        padding: 20px;
+    }
+    
+    .version-info h3 {
+        font-size: 24px;
+    }
+    
+    .version-modal-footer {
+        padding: 16px 20px;
+    }
+    
+    .version-btn-primary,
+    .version-btn-secondary {
+        padding: 10px 20px;
+        font-size: 14px;
+    }
+}

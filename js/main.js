@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadSettings();
     checkUnlockStatus();
     updateActiveSourceLabel();
+    checkVersionUpdate();
     
     document.getElementById('searchInput').addEventListener('keyup', function(e) {
         if (e.key === 'Enter') searchVideos();
@@ -143,6 +144,88 @@ function updateUnlockUI(unlocked) {
 
 function closeAnnouncement() {
     document.getElementById('announcementBar').style.display = 'none';
+}
+
+// ========== 版本更新检查 ==========
+async function checkVersionUpdate() {
+    try {
+        const response = await fetch('versions.json');
+        if (!response.ok) return;
+        
+        const versionData = await response.json();
+        const currentVersion = versionData.currentVersion;
+        const localVersion = localStorage.getItem('sszy_version');
+        
+        // 如果本地没有版本记录，或者版本不同，显示更新提示
+        if (!localVersion || localVersion !== currentVersion) {
+            // 查找最新版本信息
+            const latestVersion = versionData.versions[0];
+            if (latestVersion) {
+                showVersionModal(latestVersion);
+                // 保存当前版本到本地存储
+                localStorage.setItem('sszy_version', currentVersion);
+            }
+        }
+    } catch (error) {
+        console.error('检查版本更新失败:', error);
+    }
+}
+
+function showVersionModal(versionInfo) {
+    const modal = document.getElementById('versionModal');
+    if (!modal) return;
+    
+    // 填充版本信息
+    document.getElementById('versionNumber').textContent = `v${versionInfo.version}`;
+    document.getElementById('versionDate').textContent = `发布日期：${versionInfo.releaseDate}`;
+    
+    // 填充更新内容
+    const updateNotesList = document.getElementById('updateNotes');
+    if (updateNotesList && versionInfo.updateNotes) {
+        updateNotesList.innerHTML = versionInfo.updateNotes.map(note => `<li>${note}</li>`).join('');
+    }
+    
+    // 填充新功能
+    const newFeaturesList = document.getElementById('newFeatures');
+    if (newFeaturesList && versionInfo.features) {
+        newFeaturesList.innerHTML = versionInfo.features.map(feature => `<li>${feature}</li>`).join('');
+    }
+    
+    // 填充问题修复
+    const bugFixesList = document.getElementById('bugFixes');
+    if (bugFixesList && versionInfo.bugFixes) {
+        bugFixesList.innerHTML = versionInfo.bugFixes.map(fix => `<li>${fix}</li>`).join('');
+    }
+    
+    // 显示弹窗
+    modal.style.display = 'flex';
+    
+    // 如果是强制更新，禁用关闭按钮
+    if (versionInfo.isRequired) {
+        const closeBtn = modal.querySelector('.version-modal-close');
+        const laterBtn = modal.querySelector('.version-btn-secondary');
+        if (closeBtn) closeBtn.style.display = 'none';
+        if (laterBtn) laterBtn.style.display = 'none';
+    }
+}
+
+function closeVersionModal() {
+    const modal = document.getElementById('versionModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+function downloadUpdate() {
+    const versionNumber = document.getElementById('versionNumber').textContent;
+    // 这里可以跳转到下载页面或触发下载
+    // 暂时使用 alert 提示，实际使用时可以修改为跳转链接
+    alert(`正在跳转到下载页面...\n版本：${versionNumber}\n\n请访问 GitHub Releases 页面下载最新版本。`);
+    
+    // 可选：打开下载页面
+    // window.open('https://github.com/smallGuDu/suisuiResources/releases', '_blank');
+    
+    closeVersionModal();
 }
 
 // ========== 搜索 ==========
