@@ -246,6 +246,57 @@ const API = {
             throw error;
         }
     },
+
+    /** 解析杏吧资源搜索结果 */
+    _parseXingbaSearchPage(html, keyword) {
+        const list = [];
+        const anchorRegex = /<a\b[^>]*>([\s\S]*?)<\/a>/gi;
+        let anchorMatch;
+
+        while ((anchorMatch = anchorRegex.exec(html)) !== null) {
+            const anchorHtml = anchorMatch[0];
+            if (!/class=["'][^"']*row[^"']*["']/i.test(anchorHtml)) {
+                continue;
+            }
+
+            const hrefMatch = anchorHtml.match(/href="([^"]*\/detail\/id\/(\d+)\.html)"/i);
+            if (!hrefMatch) continue;
+
+            const block = anchorMatch[1] || '';
+            const liMatches = [...block.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)];
+            const title = this._stripHtml(liMatches[0]?.[1] || '');
+            const type = this._stripHtml(liMatches[1]?.[1] || '');
+            const date = this._stripHtml(liMatches[2]?.[1] || '');
+            const id = hrefMatch[2];
+
+            if (id && title) {
+                list.push({
+                    vod_id: id,
+                    vod_name: title,
+                    type_name: type,
+                    vod_year: date ? date.substring(0, 4) : '',
+                    vod_time: date,
+                    vod_pic: '',
+                    vod_score: '',
+                    vod_remarks: type
+                });
+            }
+        }
+
+        let pagecount = 1;
+        const pageMatches = [...html.matchAll(/\/search\/page\/(\d+)\//g)];
+        if (pageMatches.length) {
+            pagecount = Math.max(...pageMatches.map(m => parseInt(m[1], 10)).filter(Boolean));
+        }
+
+        return {
+            list,
+            total: list.length,
+            pagecount: Math.max(pagecount, 1),
+            page: 1,
+            keyword
+        };
+    },
     
     /**
      * 豪华资源搜索
