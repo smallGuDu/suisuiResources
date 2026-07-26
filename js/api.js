@@ -31,6 +31,15 @@ const API = {
     // 天涯资源配置
     tianyaSiteUrl: 'https://tyyszy.com',
     tianyaImgDomain: 'https://tyyswimg2.com',
+    // 如意资源配置
+    ruyiSiteUrl: 'https://www.ryzy.tv',
+    ruyiImgDomain: 'https://pic.ry-pic.com',
+    // 奶香香资源配置
+    naixiangSiteUrl: 'https://naixxzy.com',
+    naixiangImgDomain: 'https://guzwiayz.com',
+    // 香蕉资源网配置
+    xiangjiaoSiteUrl: 'http://www.xiangjiaozyw.com',
+    xiangjiaoImgDomain: 'https://img.xxibaocdn.com',
     // CORS代理 - 解决跨域（用户自建）
     corsProxy: 'https://kuayu.soliar.top/api/proxy?url=',
     useProxy: true,
@@ -120,6 +129,18 @@ const API = {
         
         if (source === 'tianya') {
             return this._searchTianya(keyword, page);
+        }
+
+        if (source === 'ruyi') {
+            return this._searchRuyi(keyword, page);
+        }
+
+        if (source === 'naixiang') {
+            return this._searchNaixiang(keyword, page);
+        }
+
+        if (source === 'xiangjiao') {
+            return this._searchXiangjiao(keyword, page);
         }
         
         // 奥斯卡资源搜索
@@ -343,6 +364,304 @@ const API = {
         }
     },
     
+    /**
+     * 奶香香资源搜索
+     */
+    async _searchNaixiang(keyword, page = 1) {
+        try {
+            let url = `${this.naixiangSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html`;
+            const html = await this._fetchText(url, '奶香香资源搜索');
+            return this._parseNaixiangSearchPage(html, keyword);
+        } catch (error) {
+            console.error('奶香香资源搜索失败:', error);
+            throw error;
+        }
+    },
+
+    /** 解析奶香香资源搜索结果 */
+    _parseNaixiangSearchPage(html, keyword) {
+        const list = [];
+        const ulMatch = html.match(/<ul[^>]*class="videoContent"[^>]*>([\s\S]*?)<\/ul>/i);
+        const content = ulMatch ? ulMatch[1] : html;
+        const liRegex = /<li>([\s\S]*?)<\/li>/gi;
+        let liMatch;
+
+        while ((liMatch = liRegex.exec(content)) !== null) {
+            const block = liMatch[1];
+            const nameMatch = block.match(/<a[^>]*class="videoName"[^>]*href="([^"]*\/detail\/id\/(\d+)\.html)"[^>]*>([\s\S]*?)<\/a>/i);
+            if (!nameMatch) continue;
+
+            const id = nameMatch[2];
+            const title = this._stripHtml(nameMatch[3] || '');
+            const category = this._stripHtml((block.match(/<span[^>]*class="category"[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '');
+            const time = this._stripHtml((block.match(/<span[^>]*class="time"[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '');
+
+            if (id && title) {
+                list.push({
+                    vod_id: id,
+                    vod_name: title,
+                    type_name: category,
+                    vod_year: time ? time.substring(0, 4) : '',
+                    vod_time: time,
+                    vod_pic: '',
+                    vod_score: '',
+                    vod_remarks: category
+                });
+            }
+        }
+
+        let total = list.length;
+        const totalMatch = html.match(/共(\d+)条数据/i);
+        if (totalMatch) total = parseInt(totalMatch[1], 10);
+
+        let pagecount = 1;
+        const pageMatch = html.match(/当前\d+\/(\d+)页/i);
+        if (pageMatch) pagecount = parseInt(pageMatch[1], 10);
+
+        return {
+            list,
+            total,
+            pagecount: Math.max(pagecount, 1),
+            page: 1,
+            keyword
+        };
+    },
+
+    /**
+     * 香蕉资源网搜索
+     */
+    async _searchXiangjiao(keyword, page = 1) {
+        try {
+            let url = `${this.xiangjiaoSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html`;
+            const html = await this._fetchText(url, '香蕉资源网搜索');
+            return this._parseXiangjiaoSearchPage(html, keyword);
+        } catch (error) {
+            console.error('香蕉资源网搜索失败:', error);
+            throw error;
+        }
+    },
+
+    /** 解析香蕉资源网搜索结果 */
+    _parseXiangjiaoSearchPage(html, keyword) {
+        const list = [];
+        const liRegex = /<li class="clearfix">([\s\S]*?)<\/li>/gi;
+        let liMatch;
+
+        while ((liMatch = liRegex.exec(html)) !== null) {
+            const block = liMatch[1];
+            const nameMatch = block.match(/<a href="([^"]*\/detail\/id\/(\d+)\.html)"[^>]*title="([^"]*)"/i);
+            if (!nameMatch) continue;
+
+            const id = nameMatch[2];
+            const title = this._stripHtml(nameMatch[3] || '');
+            const typeMatch = block.match(/<span class="type">[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
+            const type = typeMatch ? this._stripHtml(typeMatch[1]) : '';
+            const timeMatch = block.match(/<span class="time">([\s\S]*?)<\/span>/i);
+            const time = timeMatch ? this._stripHtml(timeMatch[1]) : '';
+
+            if (id && title) {
+                list.push({
+                    vod_id: id,
+                    vod_name: title,
+                    type_name: type,
+                    vod_year: time ? time.substring(0, 4) : '',
+                    vod_time: time,
+                    vod_pic: '',
+                    vod_score: '',
+                    vod_remarks: type
+                });
+            }
+        }
+
+        let pagecount = 1;
+        const pageMatches = [...html.matchAll(/\/search\/page\/(\d+)\/wd\//g)];
+        if (pageMatches.length) {
+            pagecount = Math.max(...pageMatches.map(m => parseInt(m[1], 10)).filter(Boolean));
+        }
+
+        return {
+            list,
+            total: list.length,
+            pagecount: Math.max(pagecount, 1),
+            page: 1,
+            keyword
+        };
+    },
+
+    /**
+     * 如意资源搜索
+     */
+    async _searchRuyi(keyword, page = 1) {
+        try {
+            let url = `${this.ruyiSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html`;
+            const html = await this._fetchText(url, '如意资源搜索');
+            return this._parseRuyiSearchPage(html, keyword);
+        } catch (error) {
+            console.error('如意资源搜索失败:', error);
+            throw error;
+        }
+    },
+
+    /** 解析如意资源搜索结果 */
+    _parseRuyiSearchPage(html, keyword) {
+        const list = [];
+        const ulMatch = html.match(/<ul[^>]*class="videoContent"[^>]*>([\s\S]*?)<\/ul>/i);
+        const content = ulMatch ? ulMatch[1] : html;
+        const liRegex = /<li>([\s\S]*?)<\/li>/gi;
+        let liMatch;
+
+        while ((liMatch = liRegex.exec(content)) !== null) {
+            const block = liMatch[1];
+            const nameMatch = block.match(/<a[^>]*class="videoName"[^>]*href="([^"']*\/detail\/id\/(\d+)\.html)"[^>]*>([\s\S]*?)<\/a>/i);
+            if (!nameMatch) continue;
+
+            const id = nameMatch[2];
+            const title = this._stripHtml(nameMatch[3] || '');
+            const region = this._stripHtml((block.match(/<span[^>]*class="region"[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '');
+            const category = this._stripHtml((block.match(/<span[^>]*class="category[^"']*"[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '');
+            const time = this._stripHtml((block.match(/<span[^>]*class="time1"[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '');
+
+            if (id && title) {
+                list.push({
+                    vod_id: id,
+                    vod_name: title,
+                    type_name: category || region,
+                    vod_year: time ? time.substring(0, 4) : '',
+                    vod_time: time,
+                    vod_pic: '',
+                    vod_score: '',
+                    vod_remarks: category || region
+                });
+            }
+        }
+
+        let total = list.length;
+        const totalMatch = html.match(/共(\d+)条数据/i);
+        if (totalMatch) total = parseInt(totalMatch[1], 10);
+
+        let pagecount = 1;
+        const pageMatch = html.match(/当前\d+\/(\d+)页/i);
+        if (pageMatch) pagecount = parseInt(pageMatch[1], 10);
+
+        return {
+            list,
+            total,
+            pagecount: Math.max(pagecount, 1),
+            page: 1,
+            keyword
+        };
+    },
+
+    /**
+     * 如意资源详情
+     */
+    async _getRuyiDetail(id) {
+        try {
+            let url = `${this.ruyiSiteUrl}/index.php/vod/detail/id/${id}.html`;
+            const response = await fetch(this.getProxyUrl(url));
+            const html = await response.text();
+            return this._parseRuyiDetailPage(html, id);
+        } catch (error) {
+            console.error('获取如意资源详情失败:', error);
+            throw error;
+        }
+    },
+
+    /** 解析如意资源详情页面 */
+    _parseRuyiDetailPage(html, id) {
+        let title = '未知';
+        const titleMatch = html.match(/<p[^>]*>\s*片名：([\s\S]*?)<\/p>/i);
+        if (titleMatch) {
+            title = this._stripHtml(titleMatch[1]);
+        } else {
+            const htmlTitleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+            if (htmlTitleMatch) {
+                title = this._stripHtml(htmlTitleMatch[1]).split('-')[0].trim();
+            }
+        }
+
+        let pic = '';
+        const picMatch = html.match(/<div[^>]*class="left"[^>]*>\s*<img[^>]*src="([^"]+)"/i) || html.match(/<img[^>]*src="([^"]+)"/i);
+        if (picMatch) pic = picMatch[1];
+        if (pic && !pic.startsWith('http')) pic = this.getImageUrl(pic, 'ruyi');
+
+        let type = '';
+        let year = '';
+        let actor = '';
+        let area = '';
+        let lang = '';
+        let director = '';
+        let desc = '';
+
+        const typeMatch = html.match(/<p[^>]*>\s*类型：([\s\S]*?)<\/p>/i);
+        if (typeMatch) type = this._stripHtml(typeMatch[1]);
+
+        const yearMatch = html.match(/<p[^>]*>\s*年代：([\s\S]*?)<\/p>/i);
+        if (yearMatch) year = this._stripHtml(yearMatch[1]);
+
+        const actorMatch = html.match(/<p[^>]*>\s*演员：([\s\S]*?)<\/p>/i);
+        if (actorMatch) actor = this._stripHtml(actorMatch[1]);
+
+        const areaMatch = html.match(/<p[^>]*>\s*地区：([\s\S]*?)<\/p>/i);
+        if (areaMatch) area = this._stripHtml(areaMatch[1]);
+
+        const langMatch = html.match(/<p[^>]*>\s*语言：([\s\S]*?)<\/p>/i);
+        if (langMatch) lang = this._stripHtml(langMatch[1]);
+
+        const directorMatch = html.match(/<p[^>]*>\s*导演：([\s\S]*?)<\/p>/i);
+        if (directorMatch) director = this._stripHtml(directorMatch[1]);
+
+        const descMatch = html.match(/<div[^>]*class="vod_content"[^>]*>([\s\S]*?)<\/div>/i);
+        if (descMatch) desc = this._stripHtml(descMatch[1]);
+
+        const playLinks = [];
+        const playlistBlocks = html.matchAll(/<div[^>]*class="playlist[^"']*"[^>]*>([\s\S]*?)<\/div>/gi);
+        for (const block of playlistBlocks) {
+            const content = block[1] || '';
+            const valueRegex = /value="([^"]+)"/gi;
+            let valueMatch;
+            while ((valueMatch = valueRegex.exec(content)) !== null) {
+                const parts = valueMatch[1].split('$');
+                if (parts.length >= 2) {
+                    const name = parts[0].trim();
+                    const url = parts[1].trim();
+                    if (url) playLinks.push(`${name}$${url}`);
+                }
+            }
+        }
+
+        if (playLinks.length === 0) {
+            const fallbackMatches = html.matchAll(/value="([^"]+)"/gi);
+            for (const match of fallbackMatches) {
+                const parts = match[1].split('$');
+                if (parts.length >= 2) {
+                    const name = parts[0].trim();
+                    const url = parts[1].trim();
+                    if (url) playLinks.push(`${name}$${url}`);
+                }
+            }
+        }
+
+        return {
+            list: [{
+                vod_id: id,
+                vod_name: title,
+                vod_pic: pic,
+                type_name: type,
+                vod_year: year,
+                vod_actor: actor,
+                vod_director: director,
+                vod_content: desc,
+                vod_play_url: playLinks.join('#'),
+                vod_play_from: '如意资源',
+                vod_score: '',
+                vod_remarks: type,
+                vod_area: area,
+                vod_lang: lang
+            }]
+        };
+    },
+
     /**
      * 解析番茄资源搜索页面
      * 格式: <div class="video-item"><span class="col-name"><a href="/index.php/vod/detail/id/107936.html" title="标题">标题</a></span><span class="col-type">类型</span><span class="col-action"><a href="/index.php/vod/detail/id/107936.html">点击进入</a></span><span class="col-time">2026-07-26</span></div>
@@ -782,6 +1101,18 @@ const API = {
         if (source === 'tianya') {
             return this._getTianyaDetail(id);
         }
+
+        if (source === 'ruyi') {
+            return this._getRuyiDetail(id);
+        }
+
+        if (source === 'naixiang') {
+            return this._getNaixiangDetail(id);
+        }
+
+        if (source === 'xiangjiao') {
+            return this._getXiangjiaoDetail(id);
+        }
         
         // 奥斯卡资源详情
         try {
@@ -886,6 +1217,178 @@ const API = {
         }
     },
     
+    /**
+     * 获取奶香香资源详情
+     */
+    async _getNaixiangDetail(id) {
+        try {
+            let url = `${this.naixiangSiteUrl}/index.php/vod/detail/id/${id}.html`;
+            const response = await fetch(this.getProxyUrl(url));
+            const html = await response.text();
+            return this._parseNaixiangDetailPage(html, id);
+        } catch (error) {
+            console.error('获取奶香香资源详情失败:', error);
+            throw error;
+        }
+    },
+
+    /** 解析奶香香资源详情页面 */
+    _parseNaixiangDetailPage(html, id) {
+        let title = '未知';
+        const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+        if (titleMatch) {
+            title = this._stripHtml(titleMatch[1]).split('-')[0].trim();
+        }
+
+        let pic = '';
+        const imgMatch = html.match(/<div[^>]*class="left"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"/i) || html.match(/<img[^>]*src="([^"]+)"/i);
+        if (imgMatch) pic = imgMatch[1];
+        if (pic && !pic.startsWith('http')) pic = this.getImageUrl(pic, 'naixiang');
+
+        let type = '';
+        const typeMatch = html.match(/<p[^>]*>\s*类型：([\s\S]*?)<\/p>/i);
+        if (typeMatch) type = this._stripHtml(typeMatch[1]);
+
+        let year = '';
+        const yearMatch = html.match(/<p[^>]*>\s*上映：([\s\S]*?)<\/p>/i) || html.match(/<p[^>]*>\s*上映日期：([\s\S]*?)<\/p>/i);
+        if (yearMatch) year = this._stripHtml(yearMatch[1]).substring(0, 4);
+
+        let desc = '';
+        const descMatch = html.match(/<div[^>]*id="content"[^>]*>[\s\S]*?<div>([\s\S]*?)<\/div>/i) || html.match(/<div[^>]*class="vod_content"[^>]*>([\s\S]*?)<\/div>/i);
+        if (descMatch) desc = this._stripHtml(descMatch[1]).trim();
+
+        const playLinks = [];
+        const copyTextRegex = /<a[^>]*class="copy_text"[^>]*>([\s\S]*?)<\/a>/gi;
+        let copyMatch;
+        while ((copyMatch = copyTextRegex.exec(html)) !== null) {
+            const value = this._stripHtml(copyMatch[1]).trim();
+            if (value && (value.includes('$') || value.includes('http'))) {
+                const parts = value.split('$');
+                const name = parts.length >= 2 ? parts[0].trim() : '第1集';
+                const url = parts.length >= 2 ? parts[parts.length - 1].trim() : value.trim();
+                if (url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('//'))) {
+                    const fullUrl = url.startsWith('//') ? 'https:' + url : url;
+                    playLinks.push(`${name}$${fullUrl}`);
+                }
+            }
+        }
+
+        if (playLinks.length === 0) {
+            const plainUrlRegex = /https?:\/\/[^\s"'<>]+\.m3u8[^\s"'<>]*/gi;
+            let match;
+            while ((match = plainUrlRegex.exec(html)) !== null) {
+                playLinks.push(`第${playLinks.length + 1}集$${match[0]}`);
+            }
+        }
+
+        return {
+            list: [{
+                vod_id: id,
+                vod_name: title,
+                vod_pic: pic,
+                type_name: type,
+                vod_year: year,
+                vod_actor: '',
+                vod_director: '',
+                vod_content: desc || title,
+                vod_play_url: playLinks.join('#'),
+                vod_play_from: '奶香香资源',
+                vod_score: '',
+                vod_remarks: type,
+                vod_area: '',
+                vod_lang: ''
+            }]
+        };
+    },
+
+    /**
+     * 获取香蕉资源网详情
+     */
+    async _getXiangjiaoDetail(id) {
+        try {
+            let url = `${this.xiangjiaoSiteUrl}/index.php/vod/detail/id/${id}.html`;
+            const response = await fetch(this.getProxyUrl(url));
+            const html = await response.text();
+            return this._parseXiangjiaoDetailPage(html, id);
+        } catch (error) {
+            console.error('获取香蕉资源网详情失败:', error);
+            throw error;
+        }
+    },
+
+    /** 解析香蕉资源网详情页面 */
+    _parseXiangjiaoDetailPage(html, id) {
+        let title = '未知';
+        const titleMatch = html.match(/<h1[^>]*class="title"[^>]*>([\s\S]*?)<\/h1>/i);
+        if (titleMatch) {
+            title = this._stripHtml(titleMatch[1]).replace(/\s+\d+\.\d+$/, '').trim();
+        }
+
+        let pic = '';
+        const imgMatch = html.match(/<img[^>]*class="img-responsive"[^>]*src="([^"]+)"/i);
+        if (imgMatch) pic = imgMatch[1];
+        if (pic && !pic.startsWith('http')) pic = this.getImageUrl(pic, 'xiangjiao');
+
+        let type = '';
+        const typeMatch = html.match(/<p class="data">[\s\S]*?<span class="text-muted">类型：<\/span>([\s\S]*?)<\/p>/i) || html.match(/<span class="text-muted">类型：<\/span>([\s\S]*?)<\/p>/i);
+        if (typeMatch) type = this._stripHtml(typeMatch[1]);
+
+        let desc = '';
+        const descMatch = html.match(/<div class="stui-content__desc col-pd clearfix">([\s\S]*?)<\/div>/i);
+        if (descMatch) desc = this._stripHtml(descMatch[1]).trim();
+
+        const playLinks = [];
+        const liRegex = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+        let liMatch;
+        while ((liMatch = liRegex.exec(html)) !== null) {
+            const block = liMatch[1];
+            const valueMatch = block.match(/value="([^"]+)"/i);
+            if (valueMatch) {
+                const value = valueMatch[1];
+                const parts = value.split('$');
+                const name = parts.length >= 2 ? parts[0].trim() : '第1集';
+                const url = parts.length >= 2 ? parts[parts.length - 1].trim() : value.trim();
+                if (url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('//'))) {
+                    const fullUrl = url.startsWith('//') ? 'https:' + url : url;
+                    playLinks.push(`${name}$${fullUrl}`);
+                }
+            }
+        }
+
+        if (playLinks.length === 0) {
+            const copyTextMatch = html.match(/<a[^>]*class="copy_text"[^>]*>([\s\S]*?)<\/a>/i);
+            if (copyTextMatch) {
+                const value = this._stripHtml(copyTextMatch[1]).trim();
+                const parts = value.split('$');
+                const name = parts.length >= 2 ? parts[0].trim() : '第1集';
+                const url = parts.length >= 2 ? parts[parts.length - 1].trim() : value.trim();
+                if (url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('//'))) {
+                    const fullUrl = url.startsWith('//') ? 'https:' + url : url;
+                    playLinks.push(`${name}$${fullUrl}`);
+                }
+            }
+        }
+
+        return {
+            list: [{
+                vod_id: id,
+                vod_name: title,
+                vod_pic: pic,
+                type_name: type,
+                vod_year: '',
+                vod_actor: '',
+                vod_director: '',
+                vod_content: desc || title,
+                vod_play_url: playLinks.join('#'),
+                vod_play_from: '香蕉资源网',
+                vod_score: '',
+                vod_remarks: type,
+                vod_area: '',
+                vod_lang: ''
+            }]
+        };
+    },
+
     /**
      * 获取番茄资源详情
      */
@@ -1697,6 +2200,9 @@ const API = {
         if (source === 'jipin') domain = this.jipinImgDomain;
         if (source === 'fanqie') domain = this.fanqieImgDomain;
         if (source === 'tianya') domain = this.tianyaImgDomain;
+        if (source === 'ruyi') domain = this.ruyiImgDomain;
+        if (source === 'naixiang') domain = this.naixiangImgDomain;
+        if (source === 'xiangjiao') domain = this.xiangjiaoImgDomain;
         return `${domain}/${path}`;
     },
 

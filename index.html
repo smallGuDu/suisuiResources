@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>穗穗资源网 - 全网视频资源搜索</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdn.plyr.io/3.6.12/plyr.css" />
+    <script src="https://cdn.plyr.io/3.6.12/plyr.js"></script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>�</text></svg>">
 </head>
 <body>
@@ -53,6 +55,10 @@
                         <input type="radio" name="dataSource" value="tianya" onchange="changeDataSource('tianya')">
                         <h5>🎬 天涯资源（综合）</h5>
                     </label>
+                    <label class="source-option" id="ruyiOption">
+                        <input type="radio" name="dataSource" value="ruyi" onchange="changeDataSource('ruyi')">
+                        <h5>🎬 如意资源（综合）</h5>
+                    </label>
                     
                     <!-- 成人资源 - 需要密码解锁 -->
                     <label class="source-option" id="xingbaOption" style="display:none;">
@@ -70,6 +76,14 @@
                     <label class="source-option" id="fanqieOption" style="display:none;">
                         <input type="radio" name="dataSource" value="fanqie" onchange="changeDataSource('fanqie')">
                         <h5>🔞 番茄资源（成人）</h5>
+                    </label>
+                    <label class="source-option" id="naixiangOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="naixiang" onchange="changeDataSource('naixiang')">
+                        <h5>🔞 奶香香资源（成人）</h5>
+                    </label>
+                    <label class="source-option" id="xiangjiaoOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="xiangjiao" onchange="changeDataSource('xiangjiao')">
+                        <h5>🔞 香蕉资源网（成人）</h5>
                     </label>
                     <label class="source-option" id="haohuaOption">
                         <input type="radio" name="dataSource" value="haohua" onchange="changeDataSource('haohua')">
@@ -89,9 +103,11 @@
         <div class="container">
             <div class="announcement-content">
                 <p class="announcement-item">本软件所有内容均来自于网络，并且不归本人管辖，视频中出现的所有广告与我无关，请直接忽视。</p>
-                <p class="announcement-item">🔞 成人内容提示：本软件包含成人内容，请年满18岁用户谨慎使用。</p>
-                <p class="announcement-item">软件版本v0.1，更新会在群里通知</p>
                 <p class="announcement-item">本站不会使用您的原始ip向各大网站发出请求，保护您的隐私安全。</p>
+            </div>
+            <div class="announcement-stats" id="announcementStats">
+                <span class="stat-pill">👁 访客 <strong id="visitCount">0</strong></span>
+                <span class="stat-pill">📈 访问 <strong id="visitTotal">0</strong></span>
             </div>
             <button class="announcement-close" onclick="closeAnnouncement()">✕</button>
         </div>

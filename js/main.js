@@ -11,6 +11,25 @@ const displayMode = 'text'; // 固定为文字模式
 let isUnlocked = false;     // 是否已解锁高级内容
 const UNLOCK_PASSWORD = '123456'; // 访问密码（可修改）
 
+async function loadVisitStats() {
+    const visitCountEl = document.getElementById('visitCount');
+    const visitTotalEl = document.getElementById('visitTotal');
+
+    if (!visitCountEl || !visitTotalEl) return;
+
+    try {
+        const response = await fetch('https://w.saobby.com/api/visit/ijvvjjt4');
+        const result = await response.json();
+
+        if (result && result.success && result.data) {
+            visitCountEl.textContent = result.data.ips || 0;
+            visitTotalEl.textContent = result.data.visits || 0;
+        }
+    } catch (error) {
+        console.warn('访问量统计加载失败:', error);
+    }
+}
+
 // ========== 初始化 ==========
 document.addEventListener('DOMContentLoaded', function() {
     loadSettings();
@@ -18,6 +37,7 @@ document.addEventListener('DOMContentLoaded', function() {
     updateActiveSourceLabel();
     checkVersionUpdate();
     restoreSearchState();
+    loadVisitStats();
     
     document.getElementById('searchInput').addEventListener('keyup', function(e) {
         if (e.key === 'Enter') searchVideos();
@@ -59,6 +79,12 @@ function updateActiveSourceLabel() {
             label.textContent = '[番茄资源]';
         } else if (dataSource === 'tianya') {
             label.textContent = '[天涯资源]';
+        } else if (dataSource === 'ruyi') {
+            label.textContent = '[如意资源]';
+        } else if (dataSource === 'naixiang') {
+            label.textContent = '[奶香香资源]';
+        } else if (dataSource === 'xiangjiao') {
+            label.textContent = '[香蕉资源网]';
         }
     }
 }
@@ -126,6 +152,8 @@ function updateUnlockUI(unlocked) {
     const xingbaOption = document.getElementById('xingbaOption');
     const jipinOption = document.getElementById('jipinOption');
     const fanqieOption = document.getElementById('fanqieOption');
+    const naixiangOption = document.getElementById('naixiangOption');
+    const xiangjiaoOption = document.getElementById('xiangjiaoOption');
     const status = document.getElementById('unlockStatus');
     
     if (unlocked) {
@@ -142,6 +170,12 @@ function updateUnlockUI(unlocked) {
         }
         if (fanqieOption) {
             fanqieOption.style.display = 'block';
+        }
+        if (naixiangOption) {
+            naixiangOption.style.display = 'block';
+        }
+        if (xiangjiaoOption) {
+            xiangjiaoOption.style.display = 'block';
         }
         status.textContent = '✅ 已解锁：成人资源可用';
         status.classList.add('unlocked');
@@ -160,6 +194,12 @@ function updateUnlockUI(unlocked) {
         if (fanqieOption) {
             fanqieOption.style.display = 'none';
         }
+        if (naixiangOption) {
+            naixiangOption.style.display = 'none';
+        }
+        if (xiangjiaoOption) {
+            xiangjiaoOption.style.display = 'none';
+        }
         status.textContent = '🔒 隐藏资源不可用';
         status.classList.remove('unlocked');
         // 强制切换到综合资源（暴风影视）
@@ -177,7 +217,7 @@ function closeAnnouncement() {
 // ========== 版本更新检查 ==========
 async function checkVersionUpdate() {
     try {
-        const response = await fetch('https://raw.githubusercontent.com/smallGuDu/suisuiResources/refs/heads/main/versions.json');
+        const response = await fetch('https://tv.soliar.top/versions.json');
         if (!response.ok) return;
         
         const versionData = await response.json();

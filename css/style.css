@@ -269,6 +269,31 @@ a:hover { color: #81d4fa; }
 
 .announcement-text strong { color: #fff; text-shadow: 0 0 8px rgba(255,255,255,0.5); }
 
+.announcement-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 12px;
+    flex-wrap: wrap;
+}
+
+.stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.stat-pill strong {
+    color: #ffe082;
+    font-weight: 700;
+}
+
 .announcement-close {
     background: rgba(255,255,255,0.2);
     border: none;

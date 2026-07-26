@@ -5,13 +5,19 @@
 let vodData = null;
 let currentParserIndex = 0;
 let currentPlayUrl = '';
-let currentPlayerMode = 'iframe'; // iframe | hls | direct
+let currentPlayerMode = 'hls'; // iframe | hls | direct
+let plyrPlayer = null;
 
 // 页面加载时获取视频详情
 document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     const vodId = urlParams.get('id');
     const dataSource = urlParams.get('source') || 'aosikazy';
+
+    const hlsBtn = document.querySelector('.player-mode-btn[data-mode="hls"]');
+    if (hlsBtn) {
+        hlsBtn.classList.add('active');
+    }
     
     if (vodId) {
         loadVodDetail(vodId, dataSource);
@@ -45,17 +51,15 @@ function switchPlayerMode(mode, btnElement) {
     iframe.style.display = 'none';
     placeholder.style.display = 'flex';
     
+    if (plyrPlayer) {
+        plyrPlayer.destroy();
+        plyrPlayer = null;
+    }
+    
     // 如果当前有播放URL，根据模式重新播放
     if (currentPlayUrl) {
         if (mode === 'hls') {
-            // 尝试用原生视频播放
-            const isM3U8 = currentPlayUrl.toLowerCase().includes('.m3u8');
-            if (isM3U8) {
-                playWithHLS(currentPlayUrl);
-            } else {
-                // 非m3u8链接，用direct模式
-                playDirectUrl(currentPlayUrl);
-            }
+            playWithPlyr(currentPlayUrl);
         } else if (mode === 'direct') {
             playDirectUrl(currentPlayUrl);
         } else {
@@ -69,34 +73,7 @@ function switchPlayerMode(mode, btnElement) {
  * 直接播放URL（直链模式）
  */
 function playDirectUrl(url) {
-    const video = document.getElementById('hlsPlayer');
-    const iframe = document.getElementById('playerIframe');
-    const placeholder = document.getElementById('playerPlaceholder');
-    
-    iframe.style.display = 'none';
-    placeholder.style.display = 'none';
-    video.style.display = 'block';
-    
-    // 清除之前的HLS实例
-    if (window.currentHls) {
-        window.currentHls.destroy();
-        window.currentHls = null;
-    }
-    
-    video.src = url;
-    video.play().catch(e => console.log('自动播放失败:', e));
-    
-    // 显示解析链接
-    const parseUrlInput = document.getElementById('parseUrlInput');
-    if (parseUrlInput) {
-        parseUrlInput.value = url;
-    }
-    
-    // 显示"新窗口"按钮
-    const openBtn = document.getElementById('openInNewBtn');
-    if (openBtn) {
-        openBtn.style.display = 'inline-block';
-    }
+    playWithPlyr(url);
 }
 
 /**
@@ -246,14 +223,9 @@ function playVideo(url, btnElement) {
         btnElement.classList.add('active');
     }
     
-    // 检测是否为m3u8链接
     const isM3U8 = url.toLowerCase().includes('.m3u8');
     
-    if (isM3U8) {
-        // 使用 HLS 播放器播放 m3u8
-        playWithHLS(url);
-    } else {
-        // 其他链接使用解析接口
+    if (currentPlayerMode === 'iframe') {
         const playUrl = API.getPlayUrl(url, currentParserIndex);
         
         if (!playUrl) {
@@ -264,72 +236,86 @@ function playVideo(url, btnElement) {
             return;
         }
         
-        // 使用 iframe 播放
         const iframe = document.getElementById('playerIframe');
         iframe.src = playUrl;
         iframe.style.display = 'block';
         document.getElementById('hlsPlayer').style.display = 'none';
         document.getElementById('playerPlaceholder').style.display = 'none';
         
-        // 显示解析链接
         const parseUrlInput = document.getElementById('parseUrlInput');
         if (parseUrlInput) {
             parseUrlInput.value = playUrl;
         }
         
-        // 显示"新窗口"按钮
         const openBtn = document.getElementById('openInNewBtn');
         if (openBtn) {
             openBtn.style.display = 'inline-block';
         }
+    } else {
+        playWithPlyr(url);
     }
 }
 
 /**
- * 使用 HLS 播放器播放 m3u8
+ * 使用 Plyr 播放器播放视频
  */
-function playWithHLS(url) {
+function playWithPlyr(url) {
     const video = document.getElementById('hlsPlayer');
     const iframe = document.getElementById('playerIframe');
+    const placeholder = document.getElementById('playerPlaceholder');
     
-    // 隐藏其他播放器
     iframe.style.display = 'none';
-    document.getElementById('playerPlaceholder').style.display = 'none';
-    
-    // 显示 HLS 播放器
+    placeholder.style.display = 'none';
     video.style.display = 'block';
     
-    // 显示解析链接
     const parseUrlInput = document.getElementById('parseUrlInput');
     if (parseUrlInput) {
         parseUrlInput.value = url;
     }
     
-    // 显示"新窗口"按钮
     const openBtn = document.getElementById('openInNewBtn');
     if (openBtn) {
         openBtn.style.display = 'inline-block';
     }
-    
-    // 使用 HLS.js 播放
-    if (Hls.isSupported()) {
-        const hls = new Hls();
-        hls.loadSource(url);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, function() {
-            video.play().catch(e => console.log('自动播放失败:', e));
-        });
-        
-        // 保存 HLS 实例以便后续使用
-        window.currentHls = hls;
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        // Safari 原生支持 HLS
+
+    if (window.currentHls) {
+        window.currentHls.destroy();
+        window.currentHls = null;
+    }
+
+    if (!window.Plyr) {
         video.src = url;
-        video.addEventListener('loadedmetadata', function() {
-            video.play().catch(e => console.log('自动播放失败:', e));
+        video.load();
+        video.play().catch(e => console.log('自动播放失败:', e));
+        return;
+    }
+
+    if (!plyrPlayer) {
+        plyrPlayer = new window.Plyr(video, {
+            controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'fullscreen'],
+            clickToPlay: true,
+            autoplay: false,
+            storage: { enabled: false }
         });
-    } else {
-        alert('您的浏览器不支持 HLS 播放，请使用其他浏览器');
+    }
+
+    const isM3U8 = url.toLowerCase().includes('.m3u8');
+    const source = {
+        type: 'video',
+        sources: [{
+            src: url,
+            type: isM3U8 ? 'application/x-mpegURL' : 'video/mp4'
+        }]
+    };
+
+    try {
+        plyrPlayer.source = source;
+        plyrPlayer.play().catch(e => console.log('自动播放失败:', e));
+    } catch (e) {
+        console.warn('Plyr 初始化失败，回退到原生视频:', e);
+        video.src = url;
+        video.load();
+        video.play().catch(e => console.log('自动播放失败:', e));
     }
 }
 
