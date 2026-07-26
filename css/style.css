@@ -507,6 +507,43 @@ a:hover { color: #81d4fa; }
 .player-section { padding: 20px 0; }
 .player-wrapper { max-width: 900px; margin: 0 auto; }
 
+/* 播放器模式切换 */
+.player-mode-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+    flex-wrap: wrap;
+}
+
+.player-mode-btn {
+    padding: 8px 18px;
+    border: 1px solid rgba(79, 195, 247, 0.2);
+    border-radius: 8px;
+    background: transparent;
+    color: #aaa;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.player-mode-btn:hover {
+    border-color: #4fc3f7;
+    color: #4fc3f7;
+    background: rgba(79, 195, 247, 0.1);
+}
+
+.player-mode-btn.active {
+    background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+    color: #fff;
+    border-color: transparent;
+}
+
 .player-container {
     position: relative;
     width: 100%;
@@ -647,12 +684,102 @@ a:hover { color: #81d4fa; }
     .text-title { font-size: 13px; }
     .text-type { width: 60px; font-size: 11px; }
     .text-date { width: 70px; font-size: 11px; }
+    
+    /* 手机端播放器优化 */
+    .player-container {
+        aspect-ratio: 16/9;
+        border-radius: 8px;
+        max-height: 50vw;
+    }
+    
+    .player-mode-bar {
+        gap: 6px;
+    }
+    
+    .player-mode-btn {
+        flex: 1;
+        padding: 6px 10px;
+        font-size: 12px;
+        justify-content: center;
+    }
+    
+    .player-mode-btn span {
+        font-size: 14px;
+    }
+    
+    .play-link-btn {
+        padding: 6px 12px;
+        font-size: 11px;
+    }
+    
+    .parse-btn {
+        padding: 6px 14px;
+        font-size: 12px;
+    }
+    
+    .source-options {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .source-option {
+        font-size: 13px;
+    }
+    
+    .version-badge {
+        font-size: 10px;
+        padding: 1px 6px;
+        cursor: pointer;
+    }
 }
 
 @media (max-width: 480px) {
     .video-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .video-card .card-info { padding: 6px; }
     .video-card .card-title { font-size: 12px; }
+    
+    /* 手机端播放器进一步优化 */
+    .player-container {
+        aspect-ratio: 16/9;
+        max-height: 45vw;
+        border-radius: 6px;
+    }
+    
+    .player-mode-btn {
+        font-size: 11px;
+        padding: 5px 8px;
+    }
+    
+    .player-mode-btn span {
+        font-size: 12px;
+    }
+    
+    .video-info h2 {
+        font-size: 17px;
+    }
+    
+    .video-info {
+        padding: 12px;
+        margin: 12px auto;
+    }
+    
+    .parse-buttons {
+        gap: 6px;
+    }
+    
+    .parse-btn {
+        padding: 5px 10px;
+        font-size: 11px;
+    }
+    
+    .links-list {
+        gap: 4px;
+    }
+    
+    .play-link-btn {
+        padding: 5px 10px;
+        font-size: 11px;
+    }
 }
 
 /* ========== 版本更新弹窗 ========== */

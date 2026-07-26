@@ -5,6 +5,7 @@
 let vodData = null;
 let currentParserIndex = 0;
 let currentPlayUrl = '';
+let currentPlayerMode = 'iframe'; // iframe | hls | direct
 
 // 页面加载时获取视频详情
 document.addEventListener('DOMContentLoaded', function() {
@@ -21,6 +22,115 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('linksList').innerHTML = '<div class="error-msg">参数错误，请返回首页重新选择</div>';
     }
 });
+
+/**
+ * 切换播放器模式
+ */
+function switchPlayerMode(mode, btnElement) {
+    currentPlayerMode = mode;
+    
+    // 更新按钮状态
+    document.querySelectorAll('.player-mode-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    if (btnElement) {
+        btnElement.classList.add('active');
+    }
+    
+    // 隐藏所有播放器
+    const hlsPlayer = document.getElementById('hlsPlayer');
+    const iframe = document.getElementById('playerIframe');
+    const placeholder = document.getElementById('playerPlaceholder');
+    hlsPlayer.style.display = 'none';
+    iframe.style.display = 'none';
+    placeholder.style.display = 'flex';
+    
+    // 如果当前有播放URL，根据模式重新播放
+    if (currentPlayUrl) {
+        if (mode === 'hls') {
+            // 尝试用原生视频播放
+            const isM3U8 = currentPlayUrl.toLowerCase().includes('.m3u8');
+            if (isM3U8) {
+                playWithHLS(currentPlayUrl);
+            } else {
+                // 非m3u8链接，用direct模式
+                playDirectUrl(currentPlayUrl);
+            }
+        } else if (mode === 'direct') {
+            playDirectUrl(currentPlayUrl);
+        } else {
+            // iframe模式
+            playWithIframe(currentPlayUrl);
+        }
+    }
+}
+
+/**
+ * 直接播放URL（直链模式）
+ */
+function playDirectUrl(url) {
+    const video = document.getElementById('hlsPlayer');
+    const iframe = document.getElementById('playerIframe');
+    const placeholder = document.getElementById('playerPlaceholder');
+    
+    iframe.style.display = 'none';
+    placeholder.style.display = 'none';
+    video.style.display = 'block';
+    
+    // 清除之前的HLS实例
+    if (window.currentHls) {
+        window.currentHls.destroy();
+        window.currentHls = null;
+    }
+    
+    video.src = url;
+    video.play().catch(e => console.log('自动播放失败:', e));
+    
+    // 显示解析链接
+    const parseUrlInput = document.getElementById('parseUrlInput');
+    if (parseUrlInput) {
+        parseUrlInput.value = url;
+    }
+    
+    // 显示"新窗口"按钮
+    const openBtn = document.getElementById('openInNewBtn');
+    if (openBtn) {
+        openBtn.style.display = 'inline-block';
+    }
+}
+
+/**
+ * 用iframe播放
+ */
+function playWithIframe(url) {
+    const iframe = document.getElementById('playerIframe');
+    const video = document.getElementById('hlsPlayer');
+    const placeholder = document.getElementById('playerPlaceholder');
+    
+    video.style.display = 'none';
+    placeholder.style.display = 'none';
+    iframe.style.display = 'block';
+    
+    // 通过解析接口播放
+    const playUrl = API.getPlayUrl(url, currentParserIndex);
+    if (playUrl) {
+        iframe.src = playUrl;
+    } else {
+        iframe.src = url;
+    }
+    
+    // 显示解析链接
+    const parseUrlInput = document.getElementById('parseUrlInput');
+    if (parseUrlInput) {
+        parseUrlInput.value = playUrl || url;
+    }
+    
+    // 显示"新窗口"按钮
+    const openBtn = document.getElementById('openInNewBtn');
+    if (openBtn) {
+        openBtn.style.display = 'inline-block';
+    }
+}
 
 /**
  * 加载视频详情

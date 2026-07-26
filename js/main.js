@@ -17,9 +17,15 @@ document.addEventListener('DOMContentLoaded', function() {
     checkUnlockStatus();
     updateActiveSourceLabel();
     checkVersionUpdate();
+    restoreSearchState();
     
     document.getElementById('searchInput').addEventListener('keyup', function(e) {
         if (e.key === 'Enter') searchVideos();
+    });
+    
+    // 版本号点击显示更新弹窗
+    document.getElementById('versionBadge').addEventListener('click', function() {
+        showVersionUpdateModal();
     });
 });
 
@@ -47,6 +53,12 @@ function updateActiveSourceLabel() {
             label.textContent = '[杏吧资源]';
         } else if (dataSource === 'haohua') {
             label.textContent = '[豪华资源]';
+        } else if (dataSource === 'jipin') {
+            label.textContent = '[新极品资源]';
+        } else if (dataSource === 'fanqie') {
+            label.textContent = '[番茄资源]';
+        } else if (dataSource === 'tianya') {
+            label.textContent = '[天涯资源]';
         }
     }
 }
@@ -112,6 +124,8 @@ function updateUnlockUI(unlocked) {
     const sourceGroup = document.getElementById('sourceSettingsGroup');
     const aosikazyOption = document.getElementById('aosikazyOption');
     const xingbaOption = document.getElementById('xingbaOption');
+    const jipinOption = document.getElementById('jipinOption');
+    const fanqieOption = document.getElementById('fanqieOption');
     const status = document.getElementById('unlockStatus');
     
     if (unlocked) {
@@ -123,16 +137,28 @@ function updateUnlockUI(unlocked) {
         if (xingbaOption) {
             xingbaOption.style.display = 'block';
         }
+        if (jipinOption) {
+            jipinOption.style.display = 'block';
+        }
+        if (fanqieOption) {
+            fanqieOption.style.display = 'block';
+        }
         status.textContent = '✅ 已解锁：成人资源可用';
         status.classList.add('unlocked');
     } else {
         sourceGroup.classList.add('locked');
-        // 隐藏成人资源选项（奥斯卡和杏吧）
+        // 隐藏成人资源选项（奥斯卡、杏吧、新极品和番茄）
         if (aosikazyOption) {
             aosikazyOption.style.display = 'none';
         }
         if (xingbaOption) {
             xingbaOption.style.display = 'none';
+        }
+        if (jipinOption) {
+            jipinOption.style.display = 'none';
+        }
+        if (fanqieOption) {
+            fanqieOption.style.display = 'none';
         }
         status.textContent = '🔒 隐藏资源不可用';
         status.classList.remove('unlocked');
@@ -151,7 +177,7 @@ function closeAnnouncement() {
 // ========== 版本更新检查 ==========
 async function checkVersionUpdate() {
     try {
-        const response = await fetch('versions.json');
+        const response = await fetch('https://raw.githubusercontent.com/smallGuDu/suisuiResources/refs/heads/main/versions.json');
         if (!response.ok) return;
         
         const versionData = await response.json();
@@ -257,6 +283,93 @@ function downloadUpdate() {
     closeVersionModal();
 }
 
+// ========== 搜索状态保存与恢复 ==========
+function saveSearchState() {
+    if (currentKeyword) {
+        sessionStorage.setItem('sszy_search_keyword', currentKeyword);
+        sessionStorage.setItem('sszy_search_page', currentPage);
+        sessionStorage.setItem('sszy_search_source', dataSource);
+    }
+}
+
+function restoreSearchState() {
+    const keyword = sessionStorage.getItem('sszy_search_keyword');
+    const page = sessionStorage.getItem('sszy_search_page');
+    const source = sessionStorage.getItem('sszy_search_source');
+    
+    if (keyword && page) {
+        // 恢复搜索关键词
+        document.getElementById('searchInput').value = keyword;
+        currentKeyword = keyword;
+        currentPage = parseInt(page);
+        if (source) {
+            dataSource = source;
+            document.querySelectorAll('input[name="dataSource"]').forEach(r => {
+                r.checked = r.value === source;
+            });
+            updateActiveSourceLabel();
+        }
+        // 自动重新搜索
+        isSearching = true;
+        const grid = document.getElementById('videoGrid');
+        grid.innerHTML = '<div class="loading">正在恢复搜索结果...</div>';
+        
+        API.searchVod(currentKeyword, currentPage, dataSource).then(data => {
+            renderResults(data);
+        }).catch(error => {
+            grid.innerHTML = '<div class="error-msg"><span class="error-icon">😵</span>恢复搜索结果失败，请重新搜索</div>';
+            console.error('恢复搜索失败:', error);
+        });
+        
+        // 清除已恢复的状态
+        sessionStorage.removeItem('sszy_search_keyword');
+        sessionStorage.removeItem('sszy_search_page');
+        sessionStorage.removeItem('sszy_search_source');
+    }
+}
+
+// ========== 版本号点击显示更新弹窗 ==========
+async function showVersionUpdateModal() {
+    try {
+        // 先尝试从远程获取
+        const response = await fetch('https://raw.githubusercontent.com/smallGuDu/suisuiResources/refs/heads/main/versions.json');
+        if (response.ok) {
+            const versionData = await response.json();
+            if (versionData.versions && versionData.versions.length > 0) {
+                showVersionModal(versionData.versions[0]);
+                return;
+            }
+        }
+    } catch (error) {
+        console.log('远程获取版本信息失败，使用本地版本信息');
+    }
+    
+    // 如果远程获取失败，使用本地 versions.json
+    try {
+        const response = await fetch('versions.json');
+        if (response.ok) {
+            const versionData = await response.json();
+            if (versionData.versions && versionData.versions.length > 0) {
+                showVersionModal(versionData.versions[0]);
+                return;
+            }
+        }
+    } catch (error) {
+        console.error('获取版本信息失败:', error);
+    }
+    
+    // 最后兜底：显示当前版本信息
+    const modal = document.getElementById('versionModal');
+    if (modal) {
+        document.getElementById('versionNumber').textContent = 'v1.1.0';
+        document.getElementById('versionDate').textContent = '发布日期：2026-07-25';
+        document.getElementById('updateNotes').innerHTML = '<li>当前版本信息</li>';
+        document.getElementById('newFeatures').innerHTML = '<li>豪华资源数据源支持</li><li>改进的HTML解析器</li>';
+        document.getElementById('bugFixes').innerHTML = '<li>修复部分搜索结果解析问题</li>';
+        modal.style.display = 'flex';
+    }
+}
+
 // ========== 搜索 ==========
 async function searchVideos() {
     const keyword = document.getElementById('searchInput').value.trim();
@@ -278,7 +391,8 @@ async function searchVideos() {
         const data = await API.searchVod(keyword, currentPage, dataSource);
         renderResults(data);
     } catch (error) {
-        grid.innerHTML = '<div class="error-msg"><span class="error-icon">😵</span>搜索失败，请稍后重试</div>';
+        const errorMessage = error && error.message ? error.message : '搜索失败，请稍后重试';
+        grid.innerHTML = `<div class="error-msg"><span class="error-icon">😵</span>${errorMessage}</div>`;
         console.error('搜索失败:', error);
     }
 }
@@ -362,13 +476,16 @@ async function changePage(page) {
         renderResults(data);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-        grid.innerHTML = '<div class="error-msg"><span class="error-icon">😵</span>加载失败</div>';
+        const errorMessage = error && error.message ? error.message : '加载失败';
+        grid.innerHTML = `<div class="error-msg"><span class="error-icon">😵</span>${errorMessage}</div>`;
         console.error('切换页面失败:', error);
     }
 }
 
 function goToPlayer(id) {
     if (id) {
+        // 保存当前搜索状态，以便返回时恢复
+        saveSearchState();
         window.location.href = `pages/player.html?id=${id}&source=${dataSource}`;
     }
 }

@@ -32,6 +32,19 @@
     <!-- 播放器区域 -->
     <section class="player-section">
         <div class="container">
+            <!-- 播放器模式切换 -->
+            <div class="player-mode-bar">
+                <button class="player-mode-btn active" data-mode="iframe" onclick="switchPlayerMode('iframe', this)">
+                    <span>🌐</span> 网页播放
+                </button>
+                <button class="player-mode-btn" data-mode="hls" onclick="switchPlayerMode('hls', this)">
+                    <span>🎬</span> 原生播放
+                </button>
+                <button class="player-mode-btn" data-mode="direct" onclick="switchPlayerMode('direct', this)">
+                    <span>🔗</span> 直链播放
+                </button>
+            </div>
+
             <div class="player-wrapper">
                 <div class="player-container" id="playerContainer">
                     <div class="player-placeholder" id="playerPlaceholder">
@@ -40,12 +53,12 @@
                         <p>请从下方选择播放线路</p>
                     </div>
                     <!-- HLS 播放器 -->
-                    <video id="hlsPlayer" controls style="display:none; width: 100%; height: 500px; background: #000;"></video>
+                    <video id="hlsPlayer" controls playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" style="display:none; width: 100%; height: 100%; background: #000; object-fit: contain;"></video>
                     <!-- 备用 iframe 播放器 -->
                     <iframe id="playerIframe" src="" frameborder="0" allowfullscreen allow="autoplay; fullscreen" style="display:none;"></iframe>
                 </div>
                 <div class="player-tips">
-                    <span>💡 如果播放器无反应，请点击下方"🔗 在新窗口打开"按钮</span>
+                    <span>💡 如果播放器无反应，请尝试切换播放模式或点击下方"🔗 在新窗口打开"按钮</span>
                 </div>
             </div>
 
@@ -71,6 +84,7 @@
                     <button class="parse-btn active" data-url="https://aojiexi.com/play.html?url=" onclick="changeParser(this, 'https://aojiexi.com/play.html?url=')">解析接口①</button>
                     <button class="parse-btn" data-url="https://aojiexi.com/?url=" onclick="changeParser(this, 'https://aojiexi.com/?url=')">解析接口②</button>
                     <button class="parse-btn" data-url="https://askvodbf.com/?url=" onclick="changeParser(this, 'https://askvodbf.com/?url=')">解析接口③</button>
+                    <button class="parse-btn" data-url="" onclick="changeParser(this, '')">不使用解析</button>
                 </div>
             </div>
 
