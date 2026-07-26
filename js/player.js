@@ -5,7 +5,7 @@
 let vodData = null;
 let currentParserIndex = 0;
 let currentPlayUrl = '';
-let currentPlayerMode = 'hls'; // iframe | hls | direct
+let currentPlayerMode = 'iframe'; // iframe | hls | direct
 let plyrPlayer = null;
 
 // 页面加载时获取视频详情
@@ -187,23 +187,33 @@ function renderPlayLinks(vod) {
         return;
     }
     
-    let html = '';
+    linksList.innerHTML = '';
     if (playFrom) {
-        html += `<span style="color:#888;font-size:13px;width:100%;margin-bottom:5px;">来源：${playFrom}</span>`;
+        const sourceLabel = document.createElement('span');
+        sourceLabel.style.color = '#888';
+        sourceLabel.style.fontSize = '13px';
+        sourceLabel.style.width = '100%';
+        sourceLabel.style.marginBottom = '5px';
+        sourceLabel.textContent = `来源：${playFrom}`;
+        linksList.appendChild(sourceLabel);
     }
     
     links.forEach((link, index) => {
-        html += `<button class="play-link-btn ${index === 0 ? 'active' : ''}" 
-                         onclick="playVideo('${link.url}', this)">
-                         ${link.name}
-                  </button>`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `play-link-btn${index === 0 ? ' active' : ''}`;
+        button.textContent = link.name;
+        button.dataset.url = link.url;
+        button.addEventListener('click', () => playVideo(link.url, button));
+        linksList.appendChild(button);
     });
-    
-    linksList.innerHTML = html;
     
     // 自动播放第一集
     if (links.length > 0) {
-        playVideo(links[0].url, document.querySelector('.play-link-btn'));
+        const firstButton = linksList.querySelector('.play-link-btn');
+        if (firstButton) {
+            playVideo(links[0].url, firstButton);
+        }
     }
 }
 
@@ -223,8 +233,6 @@ function playVideo(url, btnElement) {
         btnElement.classList.add('active');
     }
     
-    const isM3U8 = url.toLowerCase().includes('.m3u8');
-    
     if (currentPlayerMode === 'iframe') {
         const playUrl = API.getPlayUrl(url, currentParserIndex);
         
@@ -232,7 +240,9 @@ function playVideo(url, btnElement) {
             document.getElementById('playerPlaceholder').style.display = 'flex';
             document.getElementById('hlsPlayer').style.display = 'none';
             document.getElementById('playerIframe').style.display = 'none';
-            document.getElementById('parseUrlInput').value = '';
+            if (document.getElementById('parseUrlInput')) {
+                document.getElementById('parseUrlInput').value = '';
+            }
             return;
         }
         
