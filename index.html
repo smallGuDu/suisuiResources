@@ -49,19 +49,27 @@
                     </label>
                     <label class="source-option" id="hongniuOption">
                         <input type="radio" name="dataSource" value="hongniu" onchange="changeDataSource('hongniu')">
-                        <h5>🎬 红牛资源（综合）</h5>
+                        <h5>🐂 红牛资源（综合）</h5>
                     </label>
                     <label class="source-option" id="tianyaOption">
                         <input type="radio" name="dataSource" value="tianya" onchange="changeDataSource('tianya')">
-                        <h5>🎬 天涯资源（综合）</h5>
+                        <h5>🌊 天涯资源（综合）</h5>
                     </label>
-                    <label class="source-option" id="ruyiOption">
+                    <label class="source-option" id="feifanOption">
+                        <input type="radio" name="dataSource" value="feifan" onchange="changeDataSource('feifan')">
+                        <h5>🚀 非凡资源（综合）</h5>
+                    </label>
+                    <label class="source-option" id="jinyingOption">
+                        <input type="radio" name="dataSource" value="jinying" onchange="changeDataSource('jinying')">
+                        <h5>🦅 金鹰资源（综合）</h5>
+                    </label>
+                    <label class="source-option source-dead" id="ruyiOption">
                         <input type="radio" name="dataSource" value="ruyi" onchange="changeDataSource('ruyi')">
-                        <h5>🎬 如意资源（综合）</h5>
+                        <h5>🪷 如意资源<span class="dead-tag">已失效</span></h5>
                     </label>
-                    <label class="source-option" id="haohuaOption">
+                    <label class="source-option source-dead" id="haohuaOption">
                         <input type="radio" name="dataSource" value="haohua" onchange="changeDataSource('haohua')">
-                        <h5>🎬 豪华资源（综合）</h5>
+                        <h5>💎 豪华资源<span class="dead-tag">已失效</span></h5>
                     </label>
                     
                     <!-- 成人资源 - 需要密码解锁 -->
@@ -69,25 +77,25 @@
                         <input type="radio" name="dataSource" value="xingba" onchange="changeDataSource('xingba')">
                         <h5>🔞 杏吧资源（成人）</h5>
                     </label>
-                    <label class="source-option" id="aosikazyOption" style="display:none;">
-                        <input type="radio" name="dataSource" value="aosikazy" onchange="changeDataSource('aosikazy')">
-                        <h5>🔞 奥斯卡资源（成人）</h5>
-                    </label>
-                    <label class="source-option" id="jipinOption" style="display:none;">
-                        <input type="radio" name="dataSource" value="jipin" onchange="changeDataSource('jipin')">
-                        <h5>🔞 新极品资源（成人）</h5>
-                    </label>
                     <label class="source-option" id="fanqieOption" style="display:none;">
                         <input type="radio" name="dataSource" value="fanqie" onchange="changeDataSource('fanqie')">
                         <h5>🔞 番茄资源（成人）</h5>
                     </label>
-                    <label class="source-option" id="naixiangOption" style="display:none;">
-                        <input type="radio" name="dataSource" value="naixiang" onchange="changeDataSource('naixiang')">
-                        <h5>🔞 奶香香资源（成人）</h5>
+                    <label class="source-option source-dead" id="aosikazyOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="aosikazy" onchange="changeDataSource('aosikazy')">
+                        <h5>🔞 奥斯卡资源<span class="dead-tag">已失效</span></h5>
                     </label>
-                    <label class="source-option" id="xiangjiaoOption" style="display:none;">
+                    <label class="source-option source-dead" id="jipinOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="jipin" onchange="changeDataSource('jipin')">
+                        <h5>🔞 新极品资源<span class="dead-tag">已失效</span></h5>
+                    </label>
+                    <label class="source-option source-dead" id="naixiangOption" style="display:none;">
+                        <input type="radio" name="dataSource" value="naixiang" onchange="changeDataSource('naixiang')">
+                        <h5>🔞 奶香香资源<span class="dead-tag">已失效</span></h5>
+                    </label>
+                    <label class="source-option source-dead" id="xiangjiaoOption" style="display:none;">
                         <input type="radio" name="dataSource" value="xiangjiao" onchange="changeDataSource('xiangjiao')">
-                        <h5>🔞 香蕉资源网（成人）</h5>
+                        <h5>🔞 香蕉资源网<span class="dead-tag">已失效</span></h5>
                     </label>
 
                 </div>
@@ -140,9 +148,7 @@
                 </div>
             </div>
             <div class="version-modal-footer">
-                <button class="version-btn-primary" onclick="downloadUpdate()">📥 下载更新</button>
-                <button class="version-btn-secondary" onclick="closeVersionModal()">稍后提醒</button>
-                <button class="version-btn-skip" onclick="skipVersion()">跳过此版本</button>
+                <button class="version-btn-primary" onclick="closeVersionModal()">我知道了</button>
             </div>
         </div>
     </div>
@@ -152,6 +158,7 @@
         <div class="container">
             <div class="search-box">
                 <h2>搜索你想看的视频</h2>
+                <p class="search-sub">全网资源聚合 · 多源搜索 · 支持翻页</p>
                 <div class="search-form">
                     <input type="text" id="searchInput" placeholder="请输入关键词搜索..." autocomplete="off">
                     <button id="searchBtn" onclick="searchVideos()">🔍 搜索</button>

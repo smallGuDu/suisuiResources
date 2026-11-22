@@ -19,6 +19,8 @@ const API = {
     // 杏吧资源配置
     xingbaSiteUrl: 'https://sex8zy1.com',
     xingbaImgDomain: 'https://picc.sex8sex855.com',
+    // 杏吧JSON接口（备用域名可用，支持 wd 搜索）
+    xingbaJsonApi: 'https://xingbazy.com/api.php/provide/vod/',
     // 豪华资源配置
     haohuaSiteUrl: 'https://haohuazy.com',
     haohuaImgDomain: 'https://hhmage.com',
@@ -28,6 +30,8 @@ const API = {
     // 番茄资源配置
     fanqieSiteUrl: 'https://fqzy.me',
     fanqieImgDomain: 'https://fqjpg9.top',
+    // 番茄JSON接口（支持 wd 搜索）
+    fanqieJsonApi: 'https://fqzy.me/api.php/provide/vod/',
     // 天涯资源配置
     tianyaSiteUrl: 'https://tyyszy.com',
     tianyaImgDomain: 'https://tyyswimg2.com',
@@ -40,6 +44,12 @@ const API = {
     // 香蕉资源网配置
     xiangjiaoSiteUrl: 'http://www.xiangjiaozyw.com',
     xiangjiaoImgDomain: 'https://img.xxibaocdn.com',
+    // 非凡资源配置（JSON接口）
+    feifanApi: 'http://api.ffzyapi.com/api.php/provide/vod/',
+    // 红牛资源JSON接口（比HTML解析更稳，含海报图）
+    hongniuJsonApi: 'https://www.hongniuzy2.com/api.php/provide/vod/',
+    // 金鹰资源JSON接口（注意：无 api.php 前缀，https）
+    jinyingApi: 'https://jyzyapi.com/provide/vod/at/json',
     // CORS代理 - 解决跨域（用户自建）
     corsProxy: 'https://kuayu.soliar.top/api/proxy?url=',
     useProxy: true,
@@ -59,26 +69,56 @@ const API = {
         return url;
     },
 
-    /** 获取文本内容并统一处理异常 */
-    async _fetchText(url, errorLabel) {
+    /** 带超时的 fetch（返回 response） */
+    async _fetchResponse(url, timeoutMs = 12000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-            const response = await fetch(this.getProxyUrl(url));
-            if (!response.ok) {
-                throw new Error(`${errorLabel} 请求失败 (${response.status} ${response.statusText})`);
-            }
-
-            const text = await response.text();
-            if (!text || !text.trim()) {
-                throw new Error(`${errorLabel} 返回空内容`);
-            }
-
-            return text;
+            return await fetch(this.getProxyUrl(url), { signal: controller.signal });
         } catch (error) {
-            if (error instanceof Error && error.message.includes(errorLabel)) {
-                throw error;
+            if (error && error.name === 'AbortError') {
+                throw new Error('请求超时');
             }
-            throw new Error(`${errorLabel} 请求失败: ${error.message || '网络异常'}`);
+            throw error;
+        } finally {
+            clearTimeout(timer);
         }
+    },
+
+    /** 获取文本内容并统一处理异常（带超时、重试、反爬检测） */
+    async _fetchText(url, errorLabel, retries = 2) {
+        let lastError;
+        for (let i = 0; i <= retries; i++) {
+            try {
+                const response = await this._fetchResponse(url);
+                if (!response.ok) {
+                    throw new Error(`${errorLabel} 请求失败 (${response.status} ${response.statusText})`);
+                }
+
+                const text = await response.text();
+                if (!text || !text.trim()) {
+                    throw new Error(`${errorLabel} 返回空内容`);
+                }
+
+                // 检测反爬/验证码墙
+                if (text.includes('系统安全验证') || text.includes('请输入验证码')) {
+                    throw new Error(`${errorLabel} 被反爬拦截（需验证码）`);
+                }
+
+                return text;
+            } catch (error) {
+                lastError = error;
+                // 反爬拦截重试无意义，直接抛出
+                if (error instanceof Error && error.message.includes('被反爬拦截')) {
+                    throw error;
+                }
+                // 网络/超时错误短暂等待后重试
+                if (i < retries) {
+                    await new Promise(r => setTimeout(r, 400 * (i + 1)));
+                }
+            }
+        }
+        throw new Error(`${errorLabel} 请求失败: ${lastError ? lastError.message : '网络异常'}`);
     },
 
     /**
@@ -142,6 +182,14 @@ const API = {
         if (source === 'xiangjiao') {
             return this._searchXiangjiao(keyword, page);
         }
+
+        if (source === 'feifan') {
+            return this._searchFeifan(keyword, page);
+        }
+
+        if (source === 'jinying') {
+            return this._searchJinying(keyword, page);
+        }
         
         // 奥斯卡资源搜索
         try {
@@ -161,35 +209,80 @@ const API = {
     },
     
     /**
-     * 红牛资源搜索
+     * 红牛资源搜索（JSON接口，含海报图与翻页）
      */
     async _searchHongniu(keyword, page = 1) {
         try {
-            let url = `${this.hongniuSiteUrl}/index.php/vod/search.html?wd=${encodeURIComponent(keyword)}&submit=search`;
-            const html = await this._fetchText(url, '红牛资源搜索');
-            return this._parseHongniuSearchPage(html, keyword);
+            let url = `${this.hongniuJsonApi}?ac=detail&wd=${encodeURIComponent(keyword)}&pg=${page}`;
+            const text = await this._fetchText(url, '红牛资源搜索');
+            return this._parseJsonList(text, '红牛资源', page);
         } catch (error) {
             console.error('红牛资源搜索失败:', error);
             throw error;
         }
     },
 
-    /** 解析红牛资源搜索结果 */
-    _parseHongniuSearchPage(html, keyword) {
-        const list = [];
-        const itemRegex = /<li>\s*<span class="xing_vb4">[\s\S]*?<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/span>\s*<span class="xing_vb5">([\s\S]*?)<\/span>\s*<span class="xing_vb7">([\s\S]*?)<\/span>\s*<\/li>/g;
-        let itemMatch;
+    /**
+     * 非凡资源搜索（JSON接口）
+     */
+    async _searchFeifan(keyword, page = 1) {
+        try {
+            let url = `${this.feifanApi}?ac=detail&wd=${encodeURIComponent(keyword)}&pg=${page}`;
+            const text = await this._fetchText(url, '非凡资源搜索');
+            return this._parseJsonList(text, '非凡资源', page);
+        } catch (error) {
+            console.error('非凡资源搜索失败:', error);
+            throw error;
+        }
+    },
 
-        while ((itemMatch = itemRegex.exec(html)) !== null) {
-            const href = itemMatch[1] || '';
-            const titleHtml = itemMatch[2] || '';
-            const typeHtml = itemMatch[3] || '';
-            const dateHtml = itemMatch[4] || '';
-            const idMatch = href.match(/\/detail\/id\/([^/.]+)\.html/);
-            const id = idMatch ? idMatch[1] : '';
-            const title = this._stripHtml(titleHtml);
-            const type = this._stripHtml(typeHtml);
-            const date = this._stripHtml(dateHtml);
+    /**
+     * 金鹰资源搜索（JSON接口）
+     */
+    async _searchJinying(keyword, page = 1) {
+        try {
+            let url = `${this.jinyingApi}?ac=detail&wd=${encodeURIComponent(keyword)}&pg=${page}`;
+            const text = await this._fetchText(url, '金鹰资源搜索');
+            return this._parseJsonList(text, '金鹰资源', page);
+        } catch (error) {
+            console.error('金鹰资源搜索失败:', error);
+            throw error;
+        }
+    },
+
+    /** 通用解析 MacCMS JSON 列表接口 */
+    _parseJsonList(text, source, page = 1) {
+        const data = typeof text === 'string' ? this._parseJson(text) : text;
+        const list = Array.isArray(data && data.list) ? data.list : [];
+        const total = data && (typeof data.total === 'number' ? data.total : parseInt(data.total, 10) || 0);
+        const pagecount = data && (typeof data.pagecount === 'number' ? data.pagecount : parseInt(data.pagecount, 10) || 1);
+        return {
+            list,
+            total: total || list.length,
+            pagecount: Math.max(pagecount, 1),
+            page: data && data.page ? parseInt(data.page, 10) || page : page,
+            source
+        };
+    },
+
+    /** 解析红牛资源搜索结果 */
+    _parseHongniuSearchPage(html, keyword, page = 1) {
+        const list = [];
+        // 结构: <span class="xing_vb4"><a href=".../detail/id/XXXX.html">标题 <em>badge</em></a></span><span class="xing_vb5">类型</span><span class="xing_vb7">时间</span>
+        const itemRegex = /<span class="xing_vb4">\s*<a[^>]*href="([^"]*\/detail\/id\/([^"?\.]+)\.html[^"]*)"[^>]*>([\s\S]*?)<\/a>\s*<\/span>\s*<span class="xing_vb5">([\s\S]*?)<\/span>\s*<span class="xing_vb7[^"]*">([\s\S]*?)<\/span>/g;
+        let m;
+
+        while ((m = itemRegex.exec(html)) !== null) {
+            const id = m[2];
+            const titleHtml = m[3] || '';
+            const type = this._stripHtml(m[4]).trim();
+            const date = this._stripHtml(m[5]).trim();
+
+            // 提取 <em> 内的状态角标（如 [全集完结]），并从标题中剔除
+            let badge = '';
+            const emMatch = titleHtml.match(/<em[^>]*>([\s\S]*?)<\/em>/i);
+            if (emMatch) badge = this._stripHtml(emMatch[1]).trim();
+            const title = this._stripHtml(titleHtml.replace(/<em[^>]*>[\s\S]*?<\/em>/gi, '')).trim();
 
             if (id && title) {
                 list.push({
@@ -200,7 +293,7 @@ const API = {
                     vod_time: date,
                     vod_pic: '',
                     vod_score: '',
-                    vod_remarks: type
+                    vod_remarks: badge || type
                 });
             }
         }
@@ -216,12 +309,16 @@ const API = {
         if (pageMatch) {
             pagecount = parseInt(pageMatch[1], 10);
         }
+        const dtMatch = html.match(/data-total="(\d+)"/);
+        if (dtMatch) {
+            pagecount = Math.max(pagecount, parseInt(dtMatch[1], 10));
+        }
 
         return {
             list,
             total,
-            pagecount,
-            page: 1,
+            pagecount: Math.max(pagecount, 1),
+            page,
             keyword
         };
     },
@@ -255,13 +352,13 @@ const API = {
     },
     
     /**
-     * 杏吧资源搜索
+     * 杏吧资源搜索（JSON接口，支持 wd 搜索）
      */
     async _searchXingba(keyword, page = 1) {
         try {
-            let url = `${this.xingbaSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html`;
-            const html = await this._fetchText(url, '杏吧资源搜索');
-            return this._parseXingbaSearchPage(html, keyword);
+            let url = `${this.xingbaJsonApi}?ac=detail&wd=${encodeURIComponent(keyword)}&pg=${page}`;
+            const text = await this._fetchText(url, '杏吧资源搜索');
+            return this._parseJsonList(text, '杏吧资源', page);
         } catch (error) {
             console.error('杏吧资源搜索失败:', error);
             throw error;
@@ -339,11 +436,8 @@ const API = {
     async _searchJipin(keyword, page = 1) {
         try {
             let url = `${this.jipinSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html`;
-            console.log('[新极品] 请求URL:', this.getProxyUrl(url));
-            const response = await fetch(this.getProxyUrl(url));
-            const html = await response.text();
-            console.log('[新极品] 响应长度:', html.length, '前200字符:', html.substring(0, 200));
-            return this._parseJipinSearchPage(html, keyword);
+            const html = await this._fetchText(url, '新极品资源搜索');
+            return this._parseJipinSearchPage(html, keyword, page);
         } catch (error) {
             console.error('新极品资源搜索失败:', error);
             throw error;
@@ -351,13 +445,13 @@ const API = {
     },
     
     /**
-     * 番茄资源搜索
+     * 番茄资源搜索（JSON接口，支持 wd 搜索）
      */
     async _searchFanqie(keyword, page = 1) {
         try {
-            let url = `${this.fanqieSiteUrl}/index.php/vod/search.html?wd=${encodeURIComponent(keyword)}`;
-            const html = await this._fetchText(url, '番茄资源搜索');
-            return this._parseFanqieSearchPage(html, keyword);
+            let url = `${this.fanqieJsonApi}?ac=detail&wd=${encodeURIComponent(keyword)}&pg=${page}`;
+            const text = await this._fetchText(url, '番茄资源搜索');
+            return this._parseJsonList(text, '番茄资源', page);
         } catch (error) {
             console.error('番茄资源搜索失败:', error);
             throw error;
@@ -719,7 +813,7 @@ const API = {
      */
     async _searchTianya(keyword, page = 1) {
         try {
-            let url = `${this.tianyaSiteUrl}/index.php/vod/search.html?wd=${encodeURIComponent(keyword)}`;
+            let url = `${this.tianyaSiteUrl}/index.php/vod/search/page/${page}/wd/${encodeURIComponent(keyword)}.html`;
             const html = await this._fetchText(url, '天涯资源搜索');
             return this._parseTianyaSearchPage(html, keyword, page);
         } catch (error) {
@@ -787,6 +881,12 @@ const API = {
                 date = this._stripHtml(timeMatch[1]).replace(/\s+/g, ' ').trim();
             }
 
+            let badge = '';
+            const statusMatch = block.match(/<div[^>]*class="episode-status"[^>]*>([\s\S]*?)<\/div>/i);
+            if (statusMatch) badge = this._stripHtml(statusMatch[1]).replace(/\s+/g, ' ').trim();
+            const hotMatch = block.match(/<div[^>]*class="card-badge"[^>]*>([\s\S]*?)<\/div>/i);
+            if (hotMatch) badge = badge || this._stripHtml(hotMatch[1]).trim();
+
             if (id && title) {
                 list.push({
                     vod_id: id,
@@ -796,7 +896,7 @@ const API = {
                     vod_time: date,
                     vod_pic: pic,
                     vod_score: '',
-                    vod_remarks: type
+                    vod_remarks: badge || type
                 });
             }
         }
@@ -1113,6 +1213,14 @@ const API = {
         if (source === 'xiangjiao') {
             return this._getXiangjiaoDetail(id);
         }
+
+        if (source === 'feifan') {
+            return this._getFeifanDetail(id);
+        }
+
+        if (source === 'jinying') {
+            return this._getJinyingDetail(id);
+        }
         
         // 奥斯卡资源详情
         try {
@@ -1134,18 +1242,71 @@ const API = {
     },
     
     /**
-     * 获取红牛资源详情
+     * 获取红牛资源详情（JSON接口）
      */
     async _getHongniuDetail(id) {
         try {
-            let url = `${this.hongniuSiteUrl}/index.php/vod/detail/id/${id}.html?ac=detail`;
-            const response = await fetch(this.getProxyUrl(url));
-            const html = await response.text();
-            return this._parseHongniuDetailPage(html, id);
+            let url = `${this.hongniuJsonApi}?ac=detail&ids=${id}`;
+            const text = await this._fetchText(url, '红牛资源详情');
+            return this._parseJsonDetail(text, '红牛资源');
         } catch (error) {
             console.error('获取红牛资源详情失败:', error);
             throw error;
         }
+    },
+
+    /**
+     * 获取非凡资源详情（JSON接口）
+     */
+    async _getFeifanDetail(id) {
+        try {
+            let url = `${this.feifanApi}?ac=detail&ids=${id}`;
+            const text = await this._fetchText(url, '非凡资源详情');
+            return this._parseJsonDetail(text, '非凡资源');
+        } catch (error) {
+            console.error('获取非凡资源详情失败:', error);
+            throw error;
+        }
+    },
+
+    /**
+     * 获取金鹰资源详情（JSON接口）
+     */
+    async _getJinyingDetail(id) {
+        try {
+            let url = `${this.jinyingApi}?ac=detail&ids=${id}`;
+            const text = await this._fetchText(url, '金鹰资源详情');
+            return this._parseJsonDetail(text, '金鹰资源');
+        } catch (error) {
+            console.error('获取金鹰资源详情失败:', error);
+            throw error;
+        }
+    },
+
+    /** 通用解析 MacCMS JSON 详情接口 */
+    _parseJsonDetail(text, source) {
+        const data = typeof text === 'string' ? this._parseJson(text) : text;
+        const list = Array.isArray(data && data.list) ? data.list : [];
+        if (list.length === 0) return { list: [] };
+        const vod = list[0];
+        return {
+            list: [{
+                vod_id: vod.vod_id,
+                vod_name: vod.vod_name,
+                vod_pic: vod.vod_pic || '',
+                type_name: vod.type_name || vod.vod_class || '',
+                vod_year: vod.vod_year || '',
+                vod_actor: vod.vod_actor || '',
+                vod_director: vod.vod_director || '',
+                vod_content: vod.vod_content || vod.vod_blurb || '',
+                vod_play_url: vod.vod_play_url || '',
+                vod_play_from: vod.vod_play_from || source,
+                vod_score: vod.vod_score || '',
+                vod_remarks: vod.vod_remarks || '',
+                vod_area: vod.vod_area || '',
+                vod_lang: vod.vod_lang || ''
+            }]
+        };
     },
     
     /**
@@ -1188,14 +1349,13 @@ const API = {
     },
     
     /**
-     * 获取杏吧资源详情
+     * 获取杏吧资源详情（JSON接口）
      */
     async _getXingbaDetail(id) {
         try {
-            let url = `${this.xingbaSiteUrl}/index.php/vod/detail/id/${id}.html`;
-            const response = await fetch(this.getProxyUrl(url));
-            const html = await response.text();
-            return this._parseXingbaDetailPage(html, id);
+            let url = `${this.xingbaJsonApi}?ac=detail&ids=${id}`;
+            const text = await this._fetchText(url, '杏吧资源详情');
+            return this._parseJsonDetail(text, '杏吧资源');
         } catch (error) {
             console.error('获取杏吧资源详情失败:', error);
             throw error;
@@ -1390,14 +1550,13 @@ const API = {
     },
 
     /**
-     * 获取番茄资源详情
+     * 获取番茄资源详情（JSON接口）
      */
     async _getFanqieDetail(id) {
         try {
-            let url = `${this.fanqieSiteUrl}/index.php/vod/detail/id/${id}.html`;
-            const response = await fetch(this.getProxyUrl(url));
-            const html = await response.text();
-            return this._parseFanqieDetailPage(html, id);
+            let url = `${this.fanqieJsonApi}?ac=detail&ids=${id}`;
+            const text = await this._fetchText(url, '番茄资源详情');
+            return this._parseJsonDetail(text, '番茄资源');
         } catch (error) {
             console.error('获取番茄资源详情失败:', error);
             throw error;

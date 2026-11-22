@@ -7,9 +7,37 @@ let totalPages = 1;
 let currentKeyword = '';
 let dataSource = 'baofeng'; // 数据源: aosikazy/hongniu/baofeng/xingba（默认暴风影视）
 let isSearching = false;    // 是否正在搜索
-const displayMode = 'text'; // 固定为文字模式
+const displayMode = 'card'; // 卡片模式（海报网格）
 let isUnlocked = false;     // 是否已解锁高级内容
 const UNLOCK_PASSWORD = '123456'; // 访问密码（可修改）
+
+// 数据源元信息（key: {name, emoji, adult}）
+const SOURCE_INFO = {
+    baofeng:   { name: '暴风影视', emoji: '🎬', adult: false },
+    hongniu:   { name: '红牛资源', emoji: '🐂', adult: false },
+    tianya:    { name: '天涯资源', emoji: '🌊', adult: false },
+    feifan:    { name: '非凡资源', emoji: '🚀', adult: false },
+    jinying:   { name: '金鹰资源', emoji: '🦅', adult: false },
+    ruyi:      { name: '如意资源', emoji: '🪷', adult: false },
+    haohua:    { name: '豪华资源', emoji: '💎', adult: false },
+    aosikazy:  { name: '奥斯卡资源', emoji: '🏆', adult: true },
+    xingba:    { name: '杏吧资源', emoji: '🔞', adult: true },
+    jipin:     { name: '新极品资源', emoji: '🔞', adult: true },
+    fanqie:    { name: '番茄资源', emoji: '🔞', adult: true },
+    naixiang:  { name: '奶香香资源', emoji: '🔞', adult: true },
+    xiangjiao: { name: '香蕉资源网', emoji: '🔞', adult: true },
+};
+
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function sourceLabel(key) {
+    const info = SOURCE_INFO[key];
+    return info ? `${info.emoji} ${info.name}` : key;
+}
 
 async function loadVisitStats() {
     const visitCountEl = document.getElementById('visitCount');
@@ -63,29 +91,8 @@ function changeDataSource(source) {
 function updateActiveSourceLabel() {
     const label = document.getElementById('activeSourceLabel');
     if (label) {
-        if (dataSource === 'aosikazy') {
-            label.textContent = '[奥斯卡资源]';
-        } else if (dataSource === 'hongniu') {
-            label.textContent = '[红牛资源]';
-        } else if (dataSource === 'baofeng') {
-            label.textContent = '[暴风影视]';
-        } else if (dataSource === 'xingba') {
-            label.textContent = '[杏吧资源]';
-        } else if (dataSource === 'haohua') {
-            label.textContent = '[豪华资源]';
-        } else if (dataSource === 'jipin') {
-            label.textContent = '[新极品资源]';
-        } else if (dataSource === 'fanqie') {
-            label.textContent = '[番茄资源]';
-        } else if (dataSource === 'tianya') {
-            label.textContent = '[天涯资源]';
-        } else if (dataSource === 'ruyi') {
-            label.textContent = '[如意资源]';
-        } else if (dataSource === 'naixiang') {
-            label.textContent = '[奶香香资源]';
-        } else if (dataSource === 'xiangjiao') {
-            label.textContent = '[香蕉资源网]';
-        }
+        const info = SOURCE_INFO[dataSource];
+        label.textContent = info ? `[${info.name}]` : `[${dataSource}]`;
     }
 }
 
@@ -160,22 +167,22 @@ function updateUnlockUI(unlocked) {
         sourceGroup.classList.remove('locked');
         // 显示所有成人资源选项
         if (aosikazyOption) {
-            aosikazyOption.style.display = 'block';
+            aosikazyOption.style.display = 'inline-flex';
         }
         if (xingbaOption) {
-            xingbaOption.style.display = 'block';
+            xingbaOption.style.display = 'inline-flex';
         }
         if (jipinOption) {
-            jipinOption.style.display = 'block';
+            jipinOption.style.display = 'inline-flex';
         }
         if (fanqieOption) {
-            fanqieOption.style.display = 'block';
+            fanqieOption.style.display = 'inline-flex';
         }
         if (naixiangOption) {
-            naixiangOption.style.display = 'block';
+            naixiangOption.style.display = 'inline-flex';
         }
         if (xiangjiaoOption) {
-            xiangjiaoOption.style.display = 'block';
+            xiangjiaoOption.style.display = 'inline-flex';
         }
         status.textContent = '✅ 已解锁：成人资源可用';
         status.classList.add('unlocked');
@@ -274,14 +281,10 @@ function showVersionModal(versionInfo) {
     // 显示弹窗
     modal.style.display = 'flex';
     
-    // 如果是强制更新，隐藏关闭和跳过按钮
+    // 如果是强制更新，隐藏关闭按钮（只保留"我知道了"）
     if (versionInfo.isRequired) {
         const closeBtn = modal.querySelector('.version-modal-close');
-        const laterBtn = modal.querySelector('.version-btn-secondary');
-        const skipBtn = modal.querySelector('.version-btn-skip');
         if (closeBtn) closeBtn.style.display = 'none';
-        if (laterBtn) laterBtn.style.display = 'none';
-        if (skipBtn) skipBtn.style.display = 'none';
     }
 }
 
@@ -290,37 +293,6 @@ function closeVersionModal() {
     if (modal) {
         modal.style.display = 'none';
     }
-}
-
-function skipVersion() {
-    const versionNumber = document.getElementById('versionNumber').textContent.replace('v', '');
-    
-    // 获取已跳过的版本列表
-    let skippedVersions = JSON.parse(localStorage.getItem('sszy_skipped_versions') || '[]');
-    
-    // 添加当前版本到跳过列表
-    if (!skippedVersions.includes(versionNumber)) {
-        skippedVersions.push(versionNumber);
-        localStorage.setItem('sszy_skipped_versions', JSON.stringify(skippedVersions));
-    }
-    
-    // 关闭弹窗
-    closeVersionModal();
-    
-    // 可选：显示提示
-    console.log(`已跳过版本 v${versionNumber}`);
-}
-
-function downloadUpdate() {
-    const versionNumber = document.getElementById('versionNumber').textContent;
-    // 这里可以跳转到下载页面或触发下载
-    // 暂时使用 alert 提示，实际使用时可以修改为跳转链接
-    alert(`正在跳转到下载页面...\n版本：${versionNumber}\n\n请访问 GitHub Releases 页面下载最新版本。`);
-    
-    // 可选：打开下载页面
-    // window.open('https://github.com/smallGuDu/suisuiResources/releases', '_blank');
-    
-    closeVersionModal();
 }
 
 // ========== 搜索状态保存与恢复 ==========
@@ -431,53 +403,29 @@ async function searchVideos() {
         const data = await API.searchVod(keyword, currentPage, dataSource);
         renderResults(data);
     } catch (error) {
-        const errorMessage = error && error.message ? error.message : '搜索失败，请稍后重试';
-        grid.innerHTML = `<div class="error-msg"><span class="error-icon">😵</span>${errorMessage}</div>`;
-        console.error('搜索失败:', error);
+        renderSearchError(error);
     }
 }
 
-// ========== 渲染结果 ==========
-function renderResults(data, keyword) {
+// ========== 搜索错误渲染（含重试与切换源提示） ==========
+function renderSearchError(error) {
     const grid = document.getElementById('videoGrid');
-    const pagination = document.getElementById('pagination');
+    const errorMessage = error && error.message ? error.message : '搜索失败，请稍后重试';
+    const currentInfo = SOURCE_INFO[dataSource] || { name: dataSource };
     
-    if (!data || !data.list || data.list.length === 0) {
-        grid.innerHTML = '<div class="empty-msg"><span class="empty-icon">📭</span>暂无数据</div>';
-        pagination.innerHTML = '';
-        return;
-    }
-    
-    let list = data.list;
-    totalPages = data.pagecount || Math.ceil(data.total / 24) || 1;
-    
-    if (list.length === 0) {
-        grid.innerHTML = '<div class="empty-msg"><span class="empty-icon">🔍</span>当前筛选中未找到匹配结果</div>';
-        pagination.innerHTML = '';
-        return;
-    }
-    
-    let html = '';
-    list.forEach(item => {
-        const title = item.vod_name || item.name || '未知';
-        const id = item.vod_id || item.id || '';
-        const type = item.type_name || item.type || '';
-        const year = item.vod_year || item.year || '';
-        const date = item.vod_time || '';
-        
-        // 仅文字模式
-        html += `<div class="text-row" onclick="goToPlayer('${id}')">
-            <span class="text-title">${title}</span>
-            <span class="text-type">${type}</span>
-            <span class="text-date">${date || year || ''}</span>
-        </div>`;
-    });
-    
-    grid.innerHTML = html;
-    renderPagination(pagination, currentPage, totalPages);
+    grid.innerHTML = `<div class="error-msg">
+        <span class="error-icon">😵</span>
+        <div class="error-text">${escapeHtml(errorMessage)}</div>
+        <div class="error-sub">当前数据源「${escapeHtml(currentInfo.name)}」可能不可用</div>
+        <div class="error-actions">
+            <button class="retry-btn" onclick="searchVideos()">🔄 重试</button>
+            <button class="switch-source-btn" onclick="toggleSettings()">📡 切换数据源</button>
+        </div>
+    </div>`;
+    console.error('搜索失败:', error);
 }
 
-// ========== 分页 ==========
+// ========== 翻页 ==========
 function renderPagination(container, current, total) {
     if (total <= 1) {
         container.innerHTML = '';
@@ -492,13 +440,13 @@ function renderPagination(container, current, total) {
     
     if (start > 1) {
         html += `<button class="page-btn" onclick="changePage(1)">1</button>`;
-        if (start > 2) html += `<span class="page-btn" style="border:none;cursor:default;">...</span>`;
+        if (start > 2) html += `<span class="page-ellipsis">...</span>`;
     }
     for (let i = start; i <= end; i++) {
         html += `<button class="page-btn ${i === current ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
     }
     if (end < total) {
-        if (end < total - 1) html += `<span class="page-btn" style="border:none;cursor:default;">...</span>`;
+        if (end < total - 1) html += `<span class="page-ellipsis">...</span>`;
         html += `<button class="page-btn" onclick="changePage(${total})">${total}</button>`;
     }
     
@@ -507,6 +455,7 @@ function renderPagination(container, current, total) {
 }
 
 async function changePage(page) {
+    if (page < 1 || page > totalPages) return;
     currentPage = page;
     const grid = document.getElementById('videoGrid');
     grid.innerHTML = '<div class="loading">正在加载...</div>';
@@ -516,10 +465,51 @@ async function changePage(page) {
         renderResults(data);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-        const errorMessage = error && error.message ? error.message : '加载失败';
-        grid.innerHTML = `<div class="error-msg"><span class="error-icon">😵</span>${errorMessage}</div>`;
-        console.error('切换页面失败:', error);
+        renderSearchError(error);
     }
+}
+function renderResults(data, keyword) {
+    const grid = document.getElementById('videoGrid');
+    const pagination = document.getElementById('pagination');
+    
+    if (!data || !data.list || data.list.length === 0) {
+        grid.innerHTML = '<div class="empty-msg"><span class="empty-icon">📭</span>暂无数据<div class="empty-sub">换个关键词，或到「设置」切换数据源试试</div></div>';
+        pagination.innerHTML = '';
+        return;
+    }
+    
+    let list = data.list;
+    totalPages = data.pagecount || Math.ceil((data.total || list.length) / 24) || 1;
+    
+    let html = '';
+    list.forEach(item => {
+        const title = item.vod_name || item.name || '未知';
+        const id = item.vod_id || item.id || '';
+        const type = item.type_name || item.type || '';
+        const year = item.vod_year || item.year || '';
+        const date = item.vod_time || '';
+        const pic = item.vod_pic || item.pic || '';
+        const remarks = item.vod_remarks || type;
+        
+        const badge = remarks ? `<span class="card-badge">${escapeHtml(remarks)}</span>` : '';
+        const imgHtml = pic
+            ? `<img class="card-img" src="${escapeHtml(pic)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';this.parentNode.classList.add('no-img');">`
+            : `<div class="card-img no-img-placeholder"><span>${escapeHtml(title.charAt(0))}</span></div>`;
+        
+        html += `<div class="video-card" onclick="goToPlayer('${escapeHtml(id)}')">
+            <div class="card-img-container">${imgHtml}${badge}</div>
+            <div class="card-info">
+                <div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+                <div class="card-meta">
+                    <span class="card-type">${escapeHtml(type)}</span>
+                    <span class="card-year">${escapeHtml(date || year || '')}</span>
+                </div>
+            </div>
+        </div>`;
+    });
+    
+    grid.innerHTML = html;
+    renderPagination(pagination, currentPage, totalPages);
 }
 
 function goToPlayer(id) {
